@@ -66,6 +66,10 @@ public:
         const auto num_rhs = b.num_rhs;
         GKO_ASSERT(num_rhs == 1);
 
+        if (num_batch_items == 0 || num_rows <= 0) {
+            return;
+        }
+
         auto device = exec_->get_queue()->get_device();
         auto max_group_size =
             device.get_info<sycl::info::device::max_work_group_size>();

@@ -654,13 +654,7 @@ public:
      * and the corresponding mapping to collect the off-diagonal data from the
      * other ranks.
      *
-     * @note This code path internally builds a contiguous column partition
-     *       from the per-rank local sizes of diag_linop. The
-     *       recv_gather_idxs are interpreted as part-local indices in
-     *       this contiguous partition. For non-contiguous column
-     *       partitions (e.g. built via Partition::build_from_mapping),
-     *       use the overload below that accepts an explicit column
-     *       partition, or use Matrix::read_distributed.
+     * @note It use the input to build up the distributed matrix
      *
      * @param exec  Executor associated with this matrix.
      * @param comm  Communicator associated with this matrix.
@@ -673,43 +667,15 @@ public:
      *
      * @return A smart pointer to the newly created matrix.
      */
-    static std::unique_ptr<Matrix> create(
-        std::shared_ptr<const Executor> exec, mpi::communicator comm,
-        dim<2> size, std::shared_ptr<LinOp> diag_linop,
-        std::shared_ptr<LinOp> off_diag_linop,
-        std::vector<comm_index_type> recv_sizes,
-        std::vector<comm_index_type> recv_offsets,
-        array<local_index_type> recv_gather_idxs);
-
-    /**
-     * Creates a distributed Matrix with an explicitly provided column
-     * partition. Unlike the overload above, this supports non-contiguous
-     * partitions (e.g. built via Partition::build_from_mapping). The
-     * remote column mapping is deduplicated exactly once when building the
-     * internal index_map, so duplicate off-diagonal entries are preserved
-     * in the stored off-diagonal matrix while the communication pattern
-     * only transfers each remote column once.
-     *
-     * @param exec  Executor associated with this matrix.
-     * @param comm  Communicator associated with this matrix.
-     * @param size  the global size
-     * @param diag_linop  the diagonal block linop
-     * @param off_diag_linop  the off-diagonal block linop
-     * @param recv_sizes  the size of off-diagonal receiver (per remote rank)
-     * @param recv_offsets  the offset of off-diagonal receiver
-     * @param recv_gather_idxs  the local indices (in the column partition)
-     *                        that need to be received from remote ranks
-     * @param col_partition  the (possibly non-contiguous) column partition
-     */
-    static std::unique_ptr<Matrix> create(
-        std::shared_ptr<const Executor> exec, mpi::communicator comm,
-        dim<2> size, std::shared_ptr<LinOp> diag_linop,
-        std::shared_ptr<LinOp> off_diag_linop,
-        std::vector<comm_index_type> recv_sizes,
-        std::vector<comm_index_type> recv_offsets,
-        array<local_index_type> recv_gather_idxs,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
-            col_partition);
+    [[deprecated(
+        "Please use the overload with an index_map instead.")]] static std::
+        unique_ptr<Matrix>
+        create(std::shared_ptr<const Executor> exec, mpi::communicator comm,
+               dim<2> size, std::shared_ptr<LinOp> diag_linop,
+               std::shared_ptr<LinOp> off_diag_linop,
+               std::vector<comm_index_type> recv_sizes,
+               std::vector<comm_index_type> recv_offsets,
+               array<local_index_type> recv_gather_idxs);
 
     /**
      * Creates distributed matrix with existent diagonal and off-diagonal LinOp

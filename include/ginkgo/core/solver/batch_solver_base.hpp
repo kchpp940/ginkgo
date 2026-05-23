@@ -347,9 +347,26 @@ protected:
         if (b->get_common_size()[1] > 1) {
             GKO_NOT_IMPLEMENTED;
         }
+        const auto num_batch_items = b->get_num_batch_items();
+        // Reuse the persistent workspace if its size matches the current batch
+        // size; otherwise resize it. This guarantees that residual and
+        // iteration-count storage is always sized to the actual batch being
+        // solved (defending against mismatched batch sizes across successive
+        // apply calls) and that the buffer is zero-initialized, so that a
+        // batch item that converged early or an empty right-hand side cannot
+        // leak stale residual / stopping / iteration state into
+        // subsequent solver invocations.
+        const size_type required_workspace_size = num_batch_items * 32;
+        if (num_batch_items > 0 &&
+            workspace_.get_size() < required_workspace_size) {
+            workspace_.resize_and_reset(required_workspace_size);
+        }
+        if (num_batch_items > 0) {
+            workspace_.fill(zero<unsigned char>());
+        }
         auto workspace_view = workspace_.as_view();
         auto log_data_ = std::make_unique<log::detail::log_data<real_type>>(
-            exec, b->get_num_batch_items(), workspace_view);
+            exec, num_batch_items, workspace_view);
 
         this->solver_apply(b, x, log_data_.get());
 

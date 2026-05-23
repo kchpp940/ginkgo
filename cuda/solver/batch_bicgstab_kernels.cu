@@ -40,6 +40,9 @@ public:
     {
         using real_type = gko::remove_complex<cuda_value_type>;
         const size_type num_batch_items = mat.num_batch_items;
+        if (num_batch_items == 0 || mat.num_rows <= 0) {
+            return;
+        }
         constexpr int align_multiple = 8;
         const int padded_num_rows =
             ceildiv(mat.num_rows, align_multiple) * align_multiple;

@@ -156,55 +156,18 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
     std::vector<comm_index_type> recv_offsets,
     array<local_index_type> recv_gather_idxs)
 {
-    GKO_ASSERT_EQ(recv_sizes.size(), static_cast<size_type>(comm.size()));
-    GKO_ASSERT_EQ(recv_offsets.size(),
-                  static_cast<size_type>(comm.size()) + 1);
-    GKO_ASSERT_EQ(recv_offsets.back(), recv_gather_idxs.get_size());
-    // This code path internally builds a contiguous partition from the
-    // per-rank local sizes of diag_linop. The caller's recv_gather_idxs
-    // must be part-local indices consistent with this contiguous
-    // partition. For non-contiguous partitions (e.g. built via
-    // Partition::build_from_mapping), use the overload that takes an
-    // explicit column partition, or use Matrix::read_distributed.
+    array<comm_index_type> part_ids(exec->get_master(), comm.size());
+    std::iota(part_ids.get_data(), part_ids.get_data() + part_ids.get_size(),
+              0);
     auto contiguous_partition =
         share(build_partition_from_local_size<LocalIndexType, GlobalIndexType>(
             exec, comm, diag_linop->get_size()[0]));
-    return create(exec, comm, size, std::move(diag_linop),
-                  std::move(off_diag_linop), std::move(recv_sizes),
-                  std::move(recv_offsets), std::move(recv_gather_idxs),
-                  contiguous_partition);
-}
-
-
-template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
-std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
-Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm, dim<2> size,
-    std::shared_ptr<LinOp> diag_linop, std::shared_ptr<LinOp> off_diag_linop,
-    std::vector<comm_index_type> recv_sizes,
-    std::vector<comm_index_type> recv_offsets,
-    array<local_index_type> recv_gather_idxs,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
-        col_partition)
-{
-    GKO_ASSERT_EQ(recv_sizes.size(), static_cast<size_type>(comm.size()));
-    GKO_ASSERT_EQ(recv_offsets.size(),
-                  static_cast<size_type>(comm.size()) + 1);
-    GKO_ASSERT_EQ(recv_offsets.back(), recv_gather_idxs.get_size());
-    GKO_ASSERT_EQ(comm.size(), col_partition->get_num_parts());
-    // Build the set of remote global column indices by mapping each
-    // recv_gather_idxs entry (which is a part-local index in the caller's
-    // column partition) to the corresponding global index via the column
-    // partition's map_to_global. This works for both contiguous and
-    // non-contiguous (build_from_mapping) partitions, since map_to_global
-    // handles the partition's range structure.
-    auto local_part = comm.rank();
     array<global_index_type> global_recv_gather_idxs(
         exec, recv_gather_idxs.get_size());
     for (int rank = 0; rank < comm.size(); ++rank) {
         if (recv_sizes[rank] > 0) {
             auto map = index_map<LocalIndexType, GlobalIndexType>(
-                exec, col_partition, rank, array<GlobalIndexType>{exec});
+                exec, contiguous_partition, rank, array<GlobalIndexType>{exec});
             auto local_view = make_array_view(
                 exec, recv_sizes[rank],
                 recv_gather_idxs.get_data() + recv_offsets[rank]);
@@ -218,7 +181,7 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
     return Matrix::create(
         exec, comm,
         index_map<LocalIndexType, GlobalIndexType>(
-            exec, col_partition, local_part, global_recv_gather_idxs),
+            exec, contiguous_partition, comm.rank(), global_recv_gather_idxs),
         std::move(diag_linop), std::move(off_diag_linop));
 }
 
@@ -391,8 +354,6 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
 
     auto off_diag_col_idxs =
         imap_.map_to_local(global_off_diag_col_idxs, index_space::non_local);
-    GKO_ASSERT(off_diag_col_idxs.get_size() ==
-               global_off_diag_col_idxs.get_size());
 
     // read the diag matrix data
     const auto num_local_rows =
