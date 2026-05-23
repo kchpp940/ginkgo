@@ -69,12 +69,16 @@ void factorize_impl(std::shared_ptr<const DefaultExecutor> exec,
                     const IndexType* lookup_offsets, const int64* lookup_descs,
                     const int32* lookup_storage, const IndexType* diag_idxs,
                     matrix::Csr<ValueType, IndexType>* factors,
-                    array<int>& tmp_storage)
+                    array<int>& tmp_storage, array<int>& pivot_status)
 {
     const auto num_rows = factors->get_size()[0];
     const auto row_ptrs = factors->get_const_row_ptrs();
     const auto cols = factors->get_const_col_idxs();
     const auto vals = factors->get_values();
+    // Initialize pivot_status to success (0)
+    for (size_type i = 0; i < num_rows; ++i) {
+        pivot_status.get_data()[i] = 0;
+    }
     for (size_type row = 0; row < num_rows; row++) {
         const auto row_begin = row_ptrs[row];
         const auto row_diag = diag_idxs[row];
@@ -85,7 +89,22 @@ void factorize_impl(std::shared_ptr<const DefaultExecutor> exec,
             const auto dep_diag_idx = diag_idxs[dep];
             const auto dep_diag = vals[dep_diag_idx];
             const auto dep_end = row_ptrs[dep + 1];
-            const auto scale = vals[lower_nz] / dep_diag;
+            const auto abs_diag = abs(dep_diag);
+            const auto eps =
+                std::numeric_limits<remove_complex<ValueType>>::epsilon() *
+                static_cast<remove_complex<ValueType>>(1e3);
+            ValueType scale;
+            if (abs_diag < eps) {
+                // Mark pivot failure instead of writing NaN
+                if (abs_diag == zero<remove_complex<ValueType>>()) {
+                    pivot_status.get_data()[dep] = 1;  // zero_pivot
+                } else {
+                    pivot_status.get_data()[dep] = 2;  // near_zero_pivot
+                }
+                scale = zero<ValueType>();
+            } else {
+                scale = vals[lower_nz] / dep_diag;
+            }
             vals[lower_nz] = scale;
             for (auto dep_nz = dep_diag_idx + 1; dep_nz < dep_end; dep_nz++) {
                 const auto col = cols[dep_nz];
@@ -113,14 +132,15 @@ void factorize(std::shared_ptr<const DefaultExecutor> exec,
                const IndexType* lookup_offsets, const int64* lookup_descs,
                const int32* lookup_storage, const IndexType* diag_idxs,
                matrix::Csr<ValueType, IndexType>* factors, bool full_fillin,
-               array<int>& tmp_storage)
+               array<int>& tmp_storage, array<int>& pivot_status)
 {
     if (full_fillin) {
         factorize_impl<true>(exec, lookup_offsets, lookup_descs, lookup_storage,
-                             diag_idxs, factors, tmp_storage);
+                             diag_idxs, factors, tmp_storage, pivot_status);
     } else {
         factorize_impl<false>(exec, lookup_offsets, lookup_descs,
-                              lookup_storage, diag_idxs, factors, tmp_storage);
+                              lookup_storage, diag_idxs, factors, tmp_storage,
+                              pivot_status);
     }
 }
 

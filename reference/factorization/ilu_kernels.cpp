@@ -24,14 +24,19 @@ namespace ilu_factorization {
 
 template <typename ValueType, typename IndexType>
 void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
-                   matrix::Csr<ValueType, IndexType>* m)
+                   matrix::Csr<ValueType, IndexType>* m,
+                   array<int>& pivot_status)
 {
     vector<IndexType> diagonals{m->get_size()[0], -1, exec};
     const auto row_ptrs = m->get_const_row_ptrs();
     const auto col_idxs = m->get_const_col_idxs();
     const auto values = m->get_values();
-    for (IndexType row = 0; row < static_cast<IndexType>(m->get_size()[0]);
-         row++) {
+    const auto num_rows = m->get_size()[0];
+    // Initialize pivot_status to success (0)
+    for (size_type i = 0; i < num_rows; ++i) {
+        pivot_status.get_data()[i] = 0;
+    }
+    for (IndexType row = 0; row < static_cast<IndexType>(num_rows); row++) {
         const auto begin = row_ptrs[row];
         const auto end = row_ptrs[row + 1];
         for (auto nz = begin; nz < end; nz++) {
@@ -59,7 +64,22 @@ void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
                 values[nz] = value;
             } else {
                 GKO_ASSERT(diagonals[col] != -1);
-                values[nz] = value / values[diagonals[col]];
+                const auto diag_val = values[diagonals[col]];
+                const auto abs_diag = abs(diag_val);
+                const auto eps =
+                    std::numeric_limits<remove_complex<ValueType>>::epsilon() *
+                    static_cast<remove_complex<ValueType>>(1e3);
+                if (abs_diag < eps) {
+                    // Mark pivot failure instead of writing NaN
+                    if (abs_diag == zero<remove_complex<ValueType>>()) {
+                        pivot_status.get_data()[col] = 1;  // zero_pivot
+                    } else {
+                        pivot_status.get_data()[col] = 2;  // near_zero_pivot
+                    }
+                    values[nz] = zero<ValueType>();
+                } else {
+                    values[nz] = value / diag_val;
+                }
             }
         }
     }

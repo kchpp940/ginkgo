@@ -22,7 +22,8 @@ namespace kernels {
 
 #define GKO_DECLARE_ILU_SPARSELIB_ILU_KERNEL(ValueType, IndexType)  \
     void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec, \
-                       matrix::Csr<ValueType, IndexType>* system_matrix)
+                       matrix::Csr<ValueType, IndexType>* system_matrix, \
+                       array<int>& pivot_status)
 
 
 #define GKO_DECLARE_ALL_AS_TEMPLATES                  \

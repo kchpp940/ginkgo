@@ -17,8 +17,6 @@
 #include "reference/matrix/batch_ell_kernels.hpp"
 #include "reference/matrix/batch_struct.hpp"
 
-#include <cstring>
-
 
 namespace gko {
 namespace kernels {
@@ -122,25 +120,18 @@ inline void batch_entry_cg_impl(
     const auto num_rhs = b.num_rhs;
     GKO_ASSERT(num_rhs <= max_num_rhs);
 
-    const int local_size_bytes =
-        gko::kernels::batch_cg::local_memory_requirement<ValueType>(
-            num_rows, num_rhs) +
-        PrecType::dynamic_work_size(num_rows,
-                                    a.get_single_item_num_nnz());
-    std::memset(local_space, 0, local_size_bytes);
-
     unsigned char* const shared_space = local_space;
     ValueType* const r = reinterpret_cast<ValueType*>(shared_space);
     ValueType* const z = r + num_rows * num_rhs;
     ValueType* const p = z + num_rows * num_rhs;
     ValueType* const Ap = p + num_rows * num_rhs;
     ValueType* const prec_work = Ap + num_rows * num_rhs;
-    ValueType rho_old[max_num_rhs] = {};
-    ValueType rho_new[max_num_rhs] = {};
-    ValueType alpha[max_num_rhs] = {};
-    ValueType temp[max_num_rhs] = {};
-    real_type norms_rhs[max_num_rhs] = {};
-    real_type norms_res[max_num_rhs] = {};
+    ValueType rho_old[max_num_rhs];
+    ValueType rho_new[max_num_rhs];
+    ValueType alpha[max_num_rhs];
+    ValueType temp[max_num_rhs];
+    real_type norms_rhs[max_num_rhs];
+    real_type norms_res[max_num_rhs];
 
     const auto A_entry = gko::batch::matrix::extract_batch_item(
         gko::batch::matrix::to_const(a), batch_item_id);

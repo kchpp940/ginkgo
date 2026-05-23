@@ -139,10 +139,11 @@ std::unique_ptr<LinOp> Lu<ValueType, IndexType>::generate_impl(
         diag_idxs.get_data(), factors.get()));
     // run numerical factorization
     array<int> tmp{exec};
+    array<int> pivot_status{exec, num_rows};
     exec->run(make_factorize(
         lookup.storage_offsets.get_const_data(),
         lookup.row_descs.get_const_data(), lookup.storage.get_const_data(),
-        diag_idxs.get_const_data(), factors.get(), true, tmp));
+        diag_idxs.get_const_data(), factors.get(), true, tmp, pivot_status));
     return factorization_type::create_from_combined_lu(std::move(factors));
 }
 

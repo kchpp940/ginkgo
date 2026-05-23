@@ -180,7 +180,10 @@ inline bool apply_gauss_jordan_transform(IndexType row, IndexType col,
                                          size_type stride)
 {
     const auto d = block[row * stride + col];
-    if (is_zero(d)) {
+    const auto abs_d = abs(d);
+    const auto eps = std::numeric_limits<remove_complex<ValueType>>::epsilon() *
+                     static_cast<remove_complex<ValueType>>(1e3);
+    if (abs_d < eps) {
         return false;
     }
     for (IndexType i = 0; i < block_size; ++i) {
@@ -583,10 +586,15 @@ void invert_diagonal(std::shared_ptr<const DefaultExecutor> exec,
                      const array<ValueType>& diag, array<ValueType>& inv_diag)
 {
     for (size_type i = 0; i < diag.get_size(); ++i) {
-        auto diag_val = is_zero(diag.get_const_data()[i])
-                            ? one<ValueType>()
-                            : diag.get_const_data()[i];
-        inv_diag.get_data()[i] = one<ValueType>() / diag_val;
+        const auto diag_val = diag.get_const_data()[i];
+        const auto abs_diag = abs(diag_val);
+        const auto eps = std::numeric_limits<remove_complex<ValueType>>::epsilon() *
+                         static_cast<remove_complex<ValueType>>(1e3);
+        if (abs_diag < eps) {
+            inv_diag.get_data()[i] = one<ValueType>();
+        } else {
+            inv_diag.get_data()[i] = one<ValueType>() / diag_val;
+        }
     }
 }
 

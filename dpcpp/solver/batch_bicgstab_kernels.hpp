@@ -308,25 +308,6 @@ void apply_kernel(const gko::kernels::batch_bicgstab::storage_config sconf,
         prec_work_sh = x_sh + sconf.padded_vec_len;
     }
 
-    if (workspace != nullptr && sconf.gmem_stride_bytes > 0) {
-        const int workspace_len =
-            sconf.gmem_stride_bytes / sizeof(ValueType);
-        for (int li = item_ct1.get_local_linear_id(); li < workspace_len;
-             li += item_ct1.get_local_range().size()) {
-            workspace[gmem_offset + li] = zero<ValueType>();
-        }
-        item_ct1.barrier(sycl::access::fence_space::global_and_local);
-    }
-
-    rho_old_sh[0] = zero<ValueType>();
-    rho_new_sh[0] = zero<ValueType>();
-    alpha_sh[0] = zero<ValueType>();
-    omega_sh[0] = zero<ValueType>();
-    temp_sh[0] = zero<ValueType>();
-    norms_rhs_sh[0] = zero<real_type>();
-    norms_res_sh[0] = zero<real_type>();
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
-
     // generate preconditioner
     prec_shared.generate(batch_id, mat_global_entry, prec_work_sh, item_ct1);
 

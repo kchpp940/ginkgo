@@ -56,9 +56,6 @@ public:
         if (num_rhs > 1) {
             GKO_NOT_IMPLEMENTED;
         }
-        if (num_batch_items == 0 || num_rows <= 0) {
-            return;
-        }
 
         const int local_size_bytes =
             gko::kernels::batch_cg::local_memory_requirement<ValueType>(

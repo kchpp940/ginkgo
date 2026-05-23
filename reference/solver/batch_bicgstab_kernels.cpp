@@ -52,9 +52,6 @@ public:
         if (num_rhs > max_num_rhs) {
             GKO_NOT_IMPLEMENTED;
         }
-        if (num_batch_items == 0 || num_rows <= 0) {
-            return;
-        }
 
         const size_type local_size_bytes =
             gko::kernels::batch_bicgstab::local_memory_requirement<ValueType>(

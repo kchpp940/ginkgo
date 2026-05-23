@@ -25,7 +25,8 @@ namespace kernels {
         std::shared_ptr<const DefaultExecutor> exec, size_type iterations,   \
         matrix::view::coo<const ValueType, const IndexType> system_matrix,   \
         matrix::Csr<ValueType, IndexType>* l_factor,                         \
-        matrix::Csr<ValueType, IndexType>* u_factor)
+        matrix::Csr<ValueType, IndexType>* u_factor,                         \
+        array<int>& pivot_status)
 
 
 #define GKO_DECLARE_ALL_AS_TEMPLATES                  \

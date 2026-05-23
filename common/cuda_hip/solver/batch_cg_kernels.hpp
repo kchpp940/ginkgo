@@ -181,30 +181,11 @@ __global__ void __launch_bounds__(max_cg_threads)
             prec_work_sh = x_sh + sconf.padded_vec_len;
         }
 
-        if (workspace != nullptr && sconf.gmem_stride_bytes > 0) {
-            const int workspace_len =
-                sconf.gmem_stride_bytes / sizeof(ValueType);
-            for (int li = threadIdx.x; li < workspace_len;
-                 li += blockDim.x) {
-                workspace[gmem_offset + li] = zero<ValueType>();
-            }
-            __syncthreads();
-        }
-
         __shared__ uninitialized_array<ValueType, 1> rho_old_sh;
         __shared__ uninitialized_array<ValueType, 1> rho_new_sh;
         __shared__ uninitialized_array<ValueType, 1> alpha_sh;
         __shared__ real_type norms_rhs_sh[1];
         __shared__ real_type norms_res_sh[1];
-
-        if (threadIdx.x == 0) {
-            rho_old_sh[0] = zero<ValueType>();
-            rho_new_sh[0] = zero<ValueType>();
-            alpha_sh[0] = zero<ValueType>();
-            norms_rhs_sh[0] = zero<real_type>();
-            norms_res_sh[0] = zero<real_type>();
-        }
-        __syncthreads();
 
         const auto mat_entry =
             gko::batch::matrix::extract_batch_item(mat, batch_id);

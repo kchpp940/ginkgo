@@ -36,7 +36,8 @@ __global__ __launch_bounds__(default_block_size) void compute_l_u_factors(
     const IndexType* __restrict__ l_row_ptrs,
     const IndexType* __restrict__ l_col_idxs, ValueType* __restrict__ l_values,
     const IndexType* __restrict__ u_row_ptrs,
-    const IndexType* __restrict__ u_col_idxs, ValueType* __restrict__ u_values)
+    const IndexType* __restrict__ u_col_idxs, ValueType* __restrict__ u_values,
+    int* __restrict__ pivot_status)
 {
     const auto elem_id = thread::get_thread_id_flat<IndexType>();
     if (elem_id < num_elements) {
@@ -61,10 +62,25 @@ __global__ __launch_bounds__(default_block_size) void compute_l_u_factors(
         }
         sum += last_operation;  // undo the last operation
         if (row > col) {
-            auto to_write =
-                sum / load_relaxed(u_values + (u_row_ptrs[col + 1] - 1));
-            if (is_finite(to_write)) {
-                store_relaxed(l_values + (l_idx - 1), to_write);
+            const auto diag_val =
+                load_relaxed(u_values + (u_row_ptrs[col + 1] - 1));
+            const auto abs_diag = abs(diag_val);
+            const auto eps =
+                std::numeric_limits<remove_complex<ValueType>>::epsilon() *
+                static_cast<remove_complex<ValueType>>(1e3);
+            if (abs_diag < eps) {
+                // Mark pivot failure instead of writing NaN
+                if (abs_diag == zero<remove_complex<ValueType>>()) {
+                    pivot_status[col] = 1;  // zero_pivot
+                } else {
+                    pivot_status[col] = 2;  // near_zero_pivot
+                }
+                store_relaxed(l_values + (l_idx - 1), zero<ValueType>());
+            } else {
+                auto to_write = sum / diag_val;
+                if (is_finite(to_write)) {
+                    store_relaxed(l_values + (l_idx - 1), to_write);
+                }
             }
         } else {
             auto to_write = sum;
@@ -84,13 +100,25 @@ void compute_l_u_factors(
     std::shared_ptr<const DefaultExecutor> exec, size_type iterations,
     matrix::view::coo<const ValueType, const IndexType> system_matrix,
     matrix::Csr<ValueType, IndexType>* l_factor,
-    matrix::Csr<ValueType, IndexType>* u_factor)
+    matrix::Csr<ValueType, IndexType>* u_factor,
+    array<int>& pivot_status)
 {
     iterations = (iterations == 0) ? 10 : iterations;
     const auto num_elements = system_matrix.num_stored_elements;
+    const auto num_rows = u_factor->get_size()[0];
     const auto block_size = default_block_size;
     const auto grid_dim = static_cast<uint32>(
         ceildiv(num_elements, static_cast<size_type>(block_size)));
+    // Initialize pivot_status to success (0) on device
+    if (num_rows > 0) {
+        array<int> host_pivot_status{exec->get_master(), num_rows};
+        for (size_type i = 0; i < num_rows; ++i) {
+            host_pivot_status.get_data()[i] = 0;
+        }
+        exec->copy_from(exec->get_master(), num_rows,
+                        host_pivot_status.get_const_data(),
+                        pivot_status.get_data());
+    }
     if (grid_dim > 0) {
 #ifdef GKO_COMPILING_HIP
         if constexpr (sizeof(remove_complex<ValueType>) == sizeof(int16)) {
@@ -110,7 +138,8 @@ void compute_l_u_factors(
                     as_device_type(l_factor->get_values()),
                     u_factor->get_const_row_ptrs(),
                     u_factor->get_const_col_idxs(),
-                    as_device_type(u_factor->get_values()));
+                    as_device_type(u_factor->get_values()),
+                    pivot_status.get_data());
             }
         }
     }
