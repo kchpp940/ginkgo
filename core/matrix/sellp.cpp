@@ -335,11 +335,10 @@ void Sellp<ValueType, IndexType>::read(const device_mat_data& data)
     slice_lengths_.resize_and_reset(ceildiv(size[0], slice_size_));
     slice_sets_.resize_and_reset(ceildiv(size[0], slice_size_) + 1);
     this->set_size(size);
-    device_mat_data local_data{exec, data};
-    local_data.sum_duplicates();
     array<int64> row_ptrs{exec, size[0] + 1};
+    auto local_data = make_temporary_clone(exec, &data);
     exec->run(sellp::make_convert_idxs_to_ptrs(
-        local_data.get_const_row_idxs(), local_data.get_num_stored_elements(),
+        local_data->get_const_row_idxs(), local_data->get_num_stored_elements(),
         size[0], row_ptrs.get_data()));
     exec->run(sellp::make_compute_slice_sets(
         row_ptrs, this->get_slice_size(), this->get_stride_factor(),
@@ -349,7 +348,7 @@ void Sellp<ValueType, IndexType>::read(const device_mat_data& data)
     values_.resize_and_reset(total_cols * slice_size_);
     col_idxs_.resize_and_reset(total_cols * slice_size_);
     exec->run(sellp::make_fill_in_matrix_data(
-        local_data, row_ptrs.get_const_data(), this->get_device_view()));
+        *local_data, row_ptrs.get_const_data(), this->get_device_view()));
 }
 
 

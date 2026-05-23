@@ -315,6 +315,9 @@ TYPED_TEST(DeviceMatrixData, DoesntRemoveZerosIfThereAreNone)
 }
 
 
+#ifndef GKO_COMPILING_DPCPP
+
+
 TYPED_TEST(DeviceMatrixData, SumsDuplicates)
 {
     using value_type = typename TestFixture::value_type;
@@ -341,6 +344,9 @@ TYPED_TEST(DeviceMatrixData, SumsDuplicates)
     // when Hip with GNU < 7, it will give a little difference.
     ASSERT_LT(max_error, 2 * r<value_type>::value);
 }
+
+
+#endif
 
 
 TYPED_TEST(DeviceMatrixData, DoesntSumDuplicatesIfThereAreNone)

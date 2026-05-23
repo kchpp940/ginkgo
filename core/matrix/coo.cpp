@@ -285,9 +285,15 @@ void Coo<ValueType, IndexType>::convert_to(
     Csr<ValueType, IndexType>* result) const
 {
     auto exec = this->get_executor();
-    device_mat_data tmp{exec, this->get_size(), this->row_idxs_,
-                        this->col_idxs_, this->values_};
-    result->read(std::move(tmp));
+    result->set_size(this->get_size());
+    result->row_ptrs_.resize_and_reset(this->get_size()[0] + 1);
+    result->col_idxs_ = this->col_idxs_;
+    result->values_ = this->values_;
+    exec->run(coo::make_convert_idxs_to_ptrs(
+        this->get_const_row_idxs(), this->get_num_stored_elements(),
+        this->get_size()[0],
+        make_temporary_clone(exec, &result->row_ptrs_)->get_data()));
+    result->make_srow();
 }
 
 
@@ -295,10 +301,15 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
 {
     auto exec = this->get_executor();
-    device_mat_data tmp{exec, this->get_size(),
-                        std::move(this->row_idxs_), std::move(this->col_idxs_),
-                        std::move(this->values_)};
-    result->read(std::move(tmp));
+    const auto nnz = this->get_num_stored_elements();
+    result->set_size(this->get_size());
+    result->row_ptrs_.resize_and_reset(this->get_size()[0] + 1);
+    result->col_idxs_ = std::move(this->col_idxs_);
+    result->values_ = std::move(this->values_);
+    exec->run(coo::make_convert_idxs_to_ptrs(
+        this->get_const_row_idxs(), nnz, this->get_size()[0],
+        make_temporary_clone(exec, &result->row_ptrs_)->get_data()));
+    result->make_srow();
 }
 
 
@@ -337,46 +348,47 @@ void Coo<ValueType, IndexType>::read(const mat_data& data)
     auto size = data.size;
     auto exec = this->get_executor();
     this->set_size(size);
-    device_mat_data tmp{exec, size, data.nonzeros.size()};
+    this->row_idxs_.resize_and_reset(data.nonzeros.size());
+    this->col_idxs_.resize_and_reset(data.nonzeros.size());
+    this->values_.resize_and_reset(data.nonzeros.size());
+    device_mat_data view{exec, size, this->row_idxs_.as_view(),
+                         this->col_idxs_.as_view(), this->values_.as_view()};
     const auto host_data =
         make_array_view(exec->get_master(), data.nonzeros.size(),
                         const_cast<matrix_data_entry<ValueType, IndexType>*>(
                             data.nonzeros.data()));
     exec->run(
-        coo::make_aos_to_soa(*make_temporary_clone(exec, &host_data), tmp));
-    tmp.sum_duplicates();
-    auto arrays = tmp.empty_out();
-    this->row_idxs_ = std::move(arrays.row_idxs);
-    this->col_idxs_ = std::move(arrays.col_idxs);
-    this->values_ = std::move(arrays.values);
+        coo::make_aos_to_soa(*make_temporary_clone(exec, &host_data), view));
 }
 
 
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::read(const device_mat_data& data)
 {
-    auto size = data.get_size();
-    auto exec = this->get_executor();
-    this->set_size(size);
-    device_mat_data tmp{exec, data};
-    tmp.sum_duplicates();
-    auto arrays = tmp.empty_out();
-    this->row_idxs_ = std::move(arrays.row_idxs);
-    this->col_idxs_ = std::move(arrays.col_idxs);
-    this->values_ = std::move(arrays.values);
+    this->set_size(data.get_size());
+    // copy the arrays from device matrix data into the arrays of
+    // this. Compared to the read(device_mat_data&&) version, the internal
+    // arrays keep their current ownership status
+    this->values_ = make_const_array_view(data.get_executor(),
+                                          data.get_num_stored_elements(),
+                                          data.get_const_values());
+    this->col_idxs_ = make_const_array_view(data.get_executor(),
+                                            data.get_num_stored_elements(),
+                                            data.get_const_col_idxs());
+    this->row_idxs_ = make_const_array_view(data.get_executor(),
+                                            data.get_num_stored_elements(),
+                                            data.get_const_row_idxs());
 }
 
 
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::read(device_mat_data&& data)
 {
-    auto size = data.get_size();
-    this->set_size(size);
-    data.sum_duplicates();
+    this->set_size(data.get_size());
     auto arrays = data.empty_out();
-    this->row_idxs_ = std::move(arrays.row_idxs);
-    this->col_idxs_ = std::move(arrays.col_idxs);
     this->values_ = std::move(arrays.values);
+    this->col_idxs_ = std::move(arrays.col_idxs);
+    this->row_idxs_ = std::move(arrays.row_idxs);
 }
 
 

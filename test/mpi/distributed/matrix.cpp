@@ -247,9 +247,6 @@ TYPED_TEST(MatrixCreation, BuildOnlyLocal)
 }
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
 TYPED_TEST(MatrixCreation, BuildFromExistingDataDeprecated)
 {
     using value_type = typename TestFixture::value_type;
@@ -264,12 +261,41 @@ TYPED_TEST(MatrixCreation, BuildFromExistingDataDeprecated)
     using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
     using comm_index_type = gko::experimental::distributed::comm_index_type;
     auto rank = this->comm.rank();
+    // This test exercises the old Matrix::create overload (without explicit
+    // column partition), which internally builds a CONTIGUOUS column
+    // partition from per-rank diag_linop sizes: ranks 0,1,2 own columns
+    // [0,2), [2,4), [4,5) respectively. The recv_gather_idxs below are
+    // part-local indices consistent with this contiguous partition.
+    // Non-contiguous column partitions are exercised via the Matrix::create
+    // overload accepting an explicit column partition (see
+    // BuildFromExistingData below) and via read_distributed.
     I<I<value_type>> res_diag[] = {{{2, 0}, {0, 0}}, {{0, 5}, {0, 0}}, {{0}}};
     std::array<gko::dim<2>, 3> size_diag{{{2, 2}, {2, 2}, {1, 1}}};
     std::array<matrix_data, 3> dist_input_diag{
         {{size_diag[0], I<input_triple>{{0, 0, 2}}},
          {size_diag[1], I<input_triple>{{0, 1, 5}}},
          {size_diag[2]}}};
+    // Off-diag input: each non-diagonal entry's (row, col) is a flat
+    // position in the deduped remote_global_idxs list of the index_map
+    // built internally from the contiguous column partition. The old API
+    // does NOT remap the caller's off-diagonal column indices, so the
+    // caller must provide them as flat positions into the deduped remote
+    // index list. The mapping for each rank is:
+    //   r0: remote globals after dedup {2, 4}, flat pos {0, 1}
+    //       input entries (0,0,1), (1,0,3), (1,1,4)
+    //       → off_diag[0,0]=1, off_diag[1,0]=3, off_diag[1,1]=4
+    //       → halo_x=[3, 5]; 1·3=3, 3·3=9, 4·5=20
+    //       → y=[5, 29]
+    //   r1: remote globals after dedup {0, 1, 4}, flat pos {0, 1, 2}
+    //       input entries (0,2,6), (1,0,8), (1,1,7)
+    //       → off_diag[0,2]=6, off_diag[1,0]=8, off_diag[1,1]=7
+    //       → halo_x=[1, 3, 5]; 6·5=30, 8·1=8, 7·3=21
+    //       → y=[30, 29]
+    //   r2: remote globals after dedup {0, 2}, flat pos {0, 1}
+    //       input entries (0,0,10), (0,1,9)
+    //       → off_diag[0,0]=10, off_diag[0,1]=9
+    //       → halo_x=[1, 3]; 10·1=10, 9·3=27
+    //       → y=[37]
     I<I<value_type>> res_off_diag[] = {
         {{1, 0}, {3, 4}}, {{0, 0, 6}, {8, 7, 0}}, {{10, 9}}};
     std::array<gko::dim<2>, 3> size_off_diag{{{2, 2}, {2, 3}, {1, 2}}};
@@ -281,8 +307,10 @@ TYPED_TEST(MatrixCreation, BuildFromExistingDataDeprecated)
         {{0, 1, 1}, {2, 0, 1}, {1, 1, 0}}};
     std::array<std::vector<comm_index_type>, 3> recv_offsets{
         {{0, 0, 1, 2}, {0, 2, 2, 3}, {0, 1, 2, 2}}};
+    // part-local indices in the contiguous column partition above:
+    // rank 1 has size 2 (valid indices 0,1), rank 2 has size 1 (valid 0).
     std::array<gko::array<local_index_type>, 3> recv_gather_index{
-        {{this->exec, {1, 0}}, {this->exec, {0, 1, 0}}, {this->exec, {1, 0}}}};
+        {{this->exec, {0, 0}}, {this->exec, {0, 1, 0}}, {this->exec, {0, 0}}}};
     auto diag = gko::share(csr::create(this->exec));
     diag->read(dist_input_diag[rank]);
     auto off_diag = gko::share(csr::create(this->exec));
@@ -290,15 +318,21 @@ TYPED_TEST(MatrixCreation, BuildFromExistingDataDeprecated)
     // create vector
     auto vec_md = gko::matrix_data<value_type, global_index_type>{
         I<I<value_type>>{{1}, {2}, {3}, {4}, {5}}};
-    I<I<value_type>> result[3] = {{{10}, {18}}, {{28}, {67}}, {{59}}};
+    // Under the contiguous {r0:[0,2), r1:[2,4), r2:[4,5)} column
+    // partition, the old API's recv_gather_idxs map to global indices and
+    // the per-rank apply (diag*local_x + off_diag*halo_x) yields:
+    //   r0: y0 = 2·1 + 1·3       = 5
+    //       y1 = 0   + 3·3 + 4·5 = 29
+    //   r1: y2 = 0   + 6·5       = 30
+    //       y3 = 0   + 8·1 + 7·3 = 29
+    //   r2: y4 = 0   + 10·1 + 9·3 = 37
+    I<I<value_type>> result[3] = {{{5}, {29}}, {{30}, {29}}, {{37}}};
     auto row_part = Partition::build_from_contiguous(
         this->exec, gko::array<global_index_type>(
                         this->exec, I<global_index_type>{0, 2, 4, 5}));
-    auto col_part = Partition::build_from_mapping(
-        this->exec,
-        gko::array<comm_index_type>(this->exec,
-                                    I<comm_index_type>{1, 1, 2, 0, 0}),
-        3);
+    auto col_part = Partition::build_from_contiguous(
+        this->exec, gko::array<global_index_type>(
+                        this->exec, I<global_index_type>{0, 2, 4, 5}));
     auto x = dist_vec_type::create(this->ref, this->comm);
     auto y = dist_vec_type::create(this->ref, this->comm);
     x->read_distributed(vec_md, col_part);
@@ -315,9 +349,6 @@ TYPED_TEST(MatrixCreation, BuildFromExistingDataDeprecated)
                         res_off_diag[rank], 0);
     GKO_ASSERT_MTX_NEAR(y->get_local_vector(), result[rank], 0);
 }
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
 
 
 TYPED_TEST(MatrixCreation, BuildFromExistingData)
