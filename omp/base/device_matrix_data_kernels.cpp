@@ -82,6 +82,7 @@ void sum_duplicates(std::shared_ptr<const DefaultExecutor> exec,
     const auto size = values.get_size();
     array<int64> row_ptrs_array{exec, num_rows + 1};
     array<int64> out_row_ptrs_array{exec, num_rows + 1};
+    out_row_ptrs_array.fill(0);
     components::convert_idxs_to_ptrs(exec, row_idxs.get_const_data(),
                                      row_idxs.get_size(), num_rows,
                                      row_ptrs_array.get_data());

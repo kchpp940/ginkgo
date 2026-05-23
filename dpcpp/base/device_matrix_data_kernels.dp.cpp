@@ -20,6 +20,10 @@ namespace components {
 
 
 template <typename ValueType, typename IndexType>
+class sum_duplicates_policy {};
+
+
+template <typename ValueType, typename IndexType>
 void remove_zeros(std::shared_ptr<const DefaultExecutor> exec,
                   array<ValueType>& values, array<IndexType>& row_idxs,
                   array<IndexType>& col_idxs)
@@ -61,7 +65,6 @@ void sum_duplicates(std::shared_ptr<const DefaultExecutor> exec, size_type,
                     array<ValueType>& values, array<IndexType>& row_idxs,
                     array<IndexType>& col_idxs)
 {
-    using nonzero_type = matrix_data_entry<ValueType, IndexType>;
     auto size = values.get_size();
     if (size == 0) {
         return;
@@ -77,23 +80,28 @@ void sum_duplicates(std::shared_ptr<const DefaultExecutor> exec, size_type,
                               return std::get<0>(pair) != std::get<1>(pair);
                           });
     if (nnz < size) {
-        GKO_NOT_IMPLEMENTED;
-        /* TODO uncomment once oneDPL reduce_by_segment is fixed
         // allocate new storage
         array<ValueType> new_values{exec, static_cast<size_type>(nnz)};
         array<IndexType> new_row_idxs{exec, static_cast<size_type>(nnz)};
         array<IndexType> new_col_idxs{exec, static_cast<size_type>(nnz)};
-        // copy nonzeros
+        // copy nonzeros. Use a unique policy to avoid oneDPL mangle-name
+        // conflicts. See pgm_kernels.dp.cpp for the same pattern.
+        auto reduce_policy = oneapi::dpl::execution::make_device_policy<
+            sum_duplicates_policy<ValueType, IndexType>>(*exec->get_queue());
         auto out_loc_it = oneapi::dpl::make_zip_iterator(
             new_row_idxs.get_data(), new_col_idxs.get_data());
-        oneapi::dpl::reduce_by_segment(policy, in_loc_it, in_loc_it + size,
-                                       values.get_const_data(), out_loc_it,
-                                       new_values.get_data());
+        oneapi::dpl::reduce_by_segment(
+            reduce_policy, in_loc_it, in_loc_it + size,
+            values.get_const_data(), out_loc_it, new_values.get_data(),
+            [](auto a, auto b) {
+                return std::tie(std::get<0>(a), std::get<1>(a)) ==
+                       std::tie(std::get<0>(b), std::get<1>(b));
+            },
+            [](auto a, auto b) { return a + b; });
         // swap out storage
         values = std::move(new_values);
         row_idxs = std::move(new_row_idxs);
         col_idxs = std::move(new_col_idxs);
-        */
     }
 }
 
