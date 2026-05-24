@@ -166,45 +166,6 @@ public:
     const array<comm_index_type>& get_remote_target_ids() const;
 
     /**
-     * \brief Record an access to a remote index (or a batch of them).
-     *
-     * This is used to build a per-remote-rank access frequency map that
-     * downstream consumers (e.g. RowGatherer) can use to layout halo
-     * communication buffers and group multiple RHS by remote partition.
-     *
-     * The count is cumulative and can be reset with reset_access_counts().
-     *
-     * @param remote_rank   the remote rank whose index was accessed
-     * @param count         number of accesses to add (default 1)
-     */
-    void record_access(comm_index_type remote_rank, size_type count = 1);
-
-    /**
-     * \brief Record accesses from an array of (non-local) local indices.
-     *
-     * Each index in `non_local_idxs` is mapped to its owning remote rank
-     * via the segmented layout and the corresponding access count is
-     * incremented. This is the recommended way to accumulate access
-     * statistics from a sparsity pattern (e.g. off-diagonal row ids).
-     *
-     * @param non_local_idxs   array of local indices in the non-local
-     *                         index space
-     */
-    void record_accesses(const array<LocalIndexType>& non_local_idxs);
-
-    /**
-     * \brief Return the current per-remote-rank access count.
-     *
-     * The order of entries matches the order of get_remote_target_ids().
-     */
-    const array<int64>& get_access_counts() const;
-
-    /**
-     * \brief Reset all per-remote-rank access counts to zero.
-     */
-    void reset_access_counts();
-
-    /**
      * \brief get the associated executor.
      */
     std::shared_ptr<const Executor> get_executor() const;
@@ -225,7 +186,6 @@ private:
     array<comm_index_type> remote_target_ids_;
     segmented_array<LocalIndexType> remote_local_idxs_;
     segmented_array<GlobalIndexType> remote_global_idxs_;
-    array<int64> access_counts_;
 };
 
 

@@ -58,90 +58,7 @@ mpi::request apply_finalize(const RowGatherer<LocalIndexType>* rg,
                             gko::detail::GenericDenseCache& workspace);
 
 
-template <typename LocalIndexType>
-std::shared_ptr<const gko::detail::Event> apply_prepare_batched(
-    const RowGatherer<LocalIndexType>* rg,
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    gko::detail::GenericDenseCache& workspace);
-
-
-template <typename LocalIndexType>
-mpi::request apply_finalize_batched(
-    const RowGatherer<LocalIndexType>* rg,
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    const std::vector<ptr_param<LinOp>>& batch_x,
-    std::shared_ptr<const gko::detail::Event> ev,
-    gko::detail::GenericDenseCache& workspace);
-
-
 }  // namespace detail
-
-
-/**
- * Describes the layout of a batched halo exchange. RHS columns are
- * partitioned into groups so that each group is identified by the set
- * of remote ranks (partitions) whose data it needs. Groups are ordered
- * by the total access frequency of their remote ranks (descending)
- * so that hot remote partitions share a single contiguous halo
- * exchange. Columns are re-ordered inside the group according to
- * `col_perm`. After communication the inverse permutation
- * `col_inv_perm` restores the original column ordering.
- *
- * @tparam LocalIndexType  the local index type of the associated
- *                         RowGatherer
- */
-template <typename LocalIndexType>
-struct HaloLayout {
-    /** Number of remote ranks (partitions) in the layout. */
-    size_type num_remote_ranks{0};
-    /** Remote rank id for each segment (size = num_remote_ranks). */
-    std::vector<comm_index_type> remote_ranks{};
-    /**
-     * Row offsets in send/recv buffers grouped by remote rank
-     * (size = num_remote_ranks + 1). After layout construction the
-     * segments are ordered by descending access frequency so that
-     * hot remote partitions share a contiguous row range.
-     */
-    std::vector<size_type> row_offsets{};
-    /**
-     * Row block sizes in the *original* (pre-layout) order, one per
-     * remote rank. This is used when materializing the layout-aware
-     * send buffer so that rows can be gathered per remote-rank block
-     * in the frequency-sorted order.
-     */
-    std::vector<size_type> original_row_block_sizes{};
-    /** Cumulative access frequency per remote rank (size = num_remote_ranks). */
-    std::vector<int64> access_frequencies{};
-    /**
-     * Per-remote-rank RHS column group. For remote rank `r`,
-     * `rhs_col_group[r]` contains the indices (in [0, num_rhs)) of the
-     * RHS vectors whose columns are to be packed contiguously for
-     * remote rank `r`. The concatenation of these groups, in the
-     * order of `remote_ranks`, defines the column layout of the
-     * send/recv buffers.
-     */
-    std::vector<std::vector<size_type>> rhs_col_group{};
-    /**
-     * Column mapping: `col_to_rhs_and_local[new_col]` returns the
-     * original RHS index `i` and the local column index `j` within
-     * that RHS such that column `new_col` in the packed buffer
-     * corresponds to column `j` of RHS `i` in the original layout.
-     * Size = total number of RHS columns.
-     */
-    std::vector<std::pair<size_type, size_type>> col_to_rhs_and_local{};
-    /**
-     * Inverse mapping. `rhs_col_to_new[i][j]` gives the column
-     * index in the packed buffer that corresponds to column `j` of
-     * RHS `i`.
-     * Size = num_rhs, each inner vector has size = ncols of that RHS.
-     */
-    std::vector<std::vector<size_type>> rhs_col_to_new{};
-    /**
-     * For each original RHS index i, `rhs_num_cols[i]` is the number
-     * of columns of that RHS. Size = num_rhs.
-     */
-    std::vector<size_type> rhs_num_cols{};
-};
 
 
 /**
@@ -192,17 +109,6 @@ class RowGatherer final
         const RowGatherer* rg, ptr_param<const LinOp> b, ptr_param<LinOp> x,
         std::shared_ptr<const gko::detail::Event>,
         gko::detail::GenericDenseCache& workspace);
-    friend std::shared_ptr<const gko::detail::Event>
-    detail::apply_prepare_batched<LocalIndexType>(
-        const RowGatherer* rg,
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        gko::detail::GenericDenseCache& workspace);
-    friend mpi::request detail::apply_finalize_batched<LocalIndexType>(
-        const RowGatherer* rg,
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        const std::vector<ptr_param<LinOp>>& batch_x,
-        std::shared_ptr<const gko::detail::Event> ev,
-        gko::detail::GenericDenseCache& workspace);
 
 public:
     /**
@@ -244,28 +150,6 @@ public:
     [[nodiscard]] mpi::request apply_async(
         ptr_param<const LinOp> b, ptr_param<LinOp> x,
         gko::detail::GenericDenseCache& workspace) const;
-
-    /**
-     * Batched asynchronous halo exchange for multiple RHS vectors.
-     * All input vectors must share the same partition (communicator) and
-     * value type. The outputs must be pre-allocated Dense matrices with
-     * dimensions compatible with the halo row count.
-     *
-     * All vectors in the batch are communicated in a single MPI call,
-     * reducing per-vector communication overhead in multi-RHS scenarios.
-     *
-     * @warning Only one mpi::request can be active at any given time. Calling
-     *          this function again without waiting on the previous mpi::request
-     *          will lead to undefined behavior.
-     *
-     * @param batch_b  vector of input distributed::Vector pointers.
-     * @param batch_x  vector of output matrix::Dense pointers, one per input.
-     *
-     * @return  a mpi::request for the batched communication.
-     */
-    [[nodiscard]] mpi::request apply_async_batched(
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        const std::vector<ptr_param<LinOp>>& batch_x) const;
 
     /**
      * Returns the size of the row gatherer.
@@ -354,62 +238,6 @@ public:
 
     RowGatherer& operator=(RowGatherer&& o);
 
-    /**
-     * Build a HaloLayout for the given batch of RHS vectors.
-     *
-     * The layout groups remote partitions (ranks) by descending
-     * access frequency (as accumulated on the associated index_map)
-     * and places all RHS columns that depend on a given partition
-     * contiguously in the send/recv buffers. RHS columns are then
-     * written into the send buffer in the order dictated by the
-     * HaloLayout and read back from the recv buffer through the
-     * inverse permutation.
-     *
-     * The caller is expected to pass the remote target ids,
-     * per-rank access counts and per-rank row block sizes (the number
-     * of rows that this process needs to send to each remote rank)
-     * from the index_map / RowGatherer on which this RowGatherer was
-     * built.
-     *
-     * @param batch_b            the batch of input distributed Vectors
-     * @param remote_targets     array of remote rank ids (from index_map)
-     * @param access_counts      per-rank access counts (from index_map)
-     * @param row_block_sizes    per-remote-rank row counts in send_idxs_
-     * @param rhs_num_cols       per-RHS column counts
-     * @return  the HaloLayout describing the grouping / permutation
-     */
-    HaloLayout<LocalIndexType> build_halo_layout(
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        const array<comm_index_type>& remote_targets,
-        const array<int64>& access_counts,
-        const std::vector<size_type>& row_block_sizes,
-        const std::vector<size_type>& rhs_num_cols) const;
-
-    /**
-     * Layout-aware variant of apply_prepare_batched. Writes each
-     * RHS vector's send rows into the permuted column positions
-     * described by `layout`.
-     */
-    std::shared_ptr<const gko::detail::Event> apply_prepare_batched(
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        const HaloLayout<LocalIndexType>& layout,
-        gko::detail::GenericDenseCache& workspace) const;
-
-    /**
-     * Layout-aware variant of apply_finalize_batched. Performs the
-     * non-blocking all-to-allv and writes the received halo data into
-     * the caller-supplied `recv_out` Dense. The caller is then
-     * responsible for performing the off-diagonal multiplication on
-     * `recv_out` and scattering the results into the per-RHS output
-     * matrices through the inverse permutation in `layout`.
-     */
-    mpi::request apply_finalize_batched(
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        ptr_param<LinOp> recv_out,
-        const HaloLayout<LocalIndexType>& layout,
-        std::shared_ptr<const gko::detail::Event> ev,
-        gko::detail::GenericDenseCache& workspace) const;
-
 protected:
     std::shared_ptr<const gko::detail::Event> apply_prepare(
         ptr_param<const LinOp> b) const;
@@ -425,16 +253,6 @@ protected:
     mpi::request apply_finalize(
         ptr_param<const LinOp> b, ptr_param<LinOp> x,
         std::shared_ptr<const gko::detail::Event>,
-        gko::detail::GenericDenseCache& workspace) const;
-
-    std::shared_ptr<const gko::detail::Event> apply_prepare_batched(
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        gko::detail::GenericDenseCache& workspace) const;
-
-    mpi::request apply_finalize_batched(
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        const std::vector<ptr_param<LinOp>>& batch_x,
-        std::shared_ptr<const gko::detail::Event> ev,
         gko::detail::GenericDenseCache& workspace) const;
 
 private:

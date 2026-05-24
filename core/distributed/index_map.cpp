@@ -62,64 +62,6 @@ index_map<LocalIndexType, GlobalIndexType>::get_remote_target_ids() const
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-void index_map<LocalIndexType, GlobalIndexType>::record_access(
-    comm_index_type remote_rank, size_type count)
-{
-    auto targets = remote_target_ids_.get_const_data();
-    auto n_targets = remote_target_ids_.get_size();
-    for (size_type i = 0; i < n_targets; ++i) {
-        if (targets[i] == remote_rank) {
-            access_counts_.get_data()[i] += static_cast<int64>(count);
-            return;
-        }
-    }
-}
-
-
-template <typename LocalIndexType, typename GlobalIndexType>
-void index_map<LocalIndexType, GlobalIndexType>::record_accesses(
-    const array<LocalIndexType>& non_local_idxs)
-{
-    const auto& offsets = remote_local_idxs_.get_offsets();
-    auto off_ptr = offsets.get_const_data();
-    auto n_segs = offsets.get_size() > 0 ? offsets.get_size() - 1 : size_type(0);
-    auto data = non_local_idxs.get_const_data();
-    auto n = non_local_idxs.get_size();
-    auto counts = access_counts_.get_data();
-    for (size_type k = 0; k < n; ++k) {
-        auto idx = static_cast<int64>(data[k]);
-        size_type lo = 0, hi = n_segs;
-        while (lo < hi) {
-            auto mid = (lo + hi) / 2;
-            if (off_ptr[mid + 1] <= idx) {
-                lo = mid + 1;
-            } else {
-                hi = mid;
-            }
-        }
-        if (lo < n_segs && off_ptr[lo] <= idx && idx < off_ptr[lo + 1]) {
-            counts[lo] += 1;
-        }
-    }
-}
-
-
-template <typename LocalIndexType, typename GlobalIndexType>
-const array<int64>&
-index_map<LocalIndexType, GlobalIndexType>::get_access_counts() const
-{
-    return access_counts_;
-}
-
-
-template <typename LocalIndexType, typename GlobalIndexType>
-void index_map<LocalIndexType, GlobalIndexType>::reset_access_counts()
-{
-    access_counts_.fill(0);
-}
-
-
-template <typename LocalIndexType, typename GlobalIndexType>
 std::shared_ptr<const Executor>
 index_map<LocalIndexType, GlobalIndexType>::get_executor() const
 {
@@ -185,8 +127,6 @@ index_map<LocalIndexType, GlobalIndexType>::index_map(
         std::move(flat_remote_local_idxs), remote_sizes);
     remote_global_idxs_ = segmented_array<GlobalIndexType>::create_from_sizes(
         std::move(flat_remote_global_idxs), remote_sizes);
-    access_counts_.resize_and_reset(remote_target_ids_.get_size());
-    access_counts_.fill(0);
 }
 
 
@@ -197,8 +137,7 @@ index_map<LocalIndexType, GlobalIndexType>::index_map(
       partition_(nullptr),
       remote_target_ids_(exec),
       remote_local_idxs_(exec),
-      remote_global_idxs_(exec),
-      access_counts_(exec)
+      remote_global_idxs_(exec)
 {}
 
 
@@ -212,7 +151,6 @@ index_map<LocalIndexType, GlobalIndexType>::operator=(const index_map& other)
         remote_target_ids_ = other.remote_target_ids_;
         remote_local_idxs_ = other.remote_local_idxs_;
         remote_global_idxs_ = other.remote_global_idxs_;
-        access_counts_ = other.access_counts_;
     }
     return *this;
 }
@@ -228,7 +166,6 @@ index_map<LocalIndexType, GlobalIndexType>::operator=(index_map&& other)
         remote_target_ids_ = std::move(other.remote_target_ids_);
         remote_local_idxs_ = std::move(other.remote_local_idxs_);
         remote_global_idxs_ = std::move(other.remote_global_idxs_);
-        access_counts_ = std::move(other.access_counts_);
     }
     return *this;
 }
@@ -237,10 +174,8 @@ index_map<LocalIndexType, GlobalIndexType>::operator=(index_map&& other)
 template <typename LocalIndexType, typename GlobalIndexType>
 index_map<LocalIndexType, GlobalIndexType>::index_map(const index_map& other)
     : exec_(other.get_executor()),
-      remote_target_ids_(other.get_executor()),
       remote_local_idxs_(other.get_executor()),
-      remote_global_idxs_(other.get_executor()),
-      access_counts_(other.get_executor())
+      remote_global_idxs_(other.get_executor())
 {
     *this = other;
 }
@@ -250,10 +185,8 @@ template <typename LocalIndexType, typename GlobalIndexType>
 index_map<LocalIndexType, GlobalIndexType>::index_map(
     index_map&& other) noexcept
     : exec_(other.exec_),
-      remote_target_ids_(other.get_executor()),
       remote_local_idxs_(other.get_executor()),
-      remote_global_idxs_(other.get_executor()),
-      access_counts_(other.get_executor())
+      remote_global_idxs_(other.get_executor())
 {
     *this = std::move(other);
 }

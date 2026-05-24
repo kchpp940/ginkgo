@@ -4,15 +4,11 @@
 
 #include "ginkgo/core/distributed/row_gatherer.hpp"
 
-#include <algorithm>
-#include <numeric>
-
 #include <ginkgo/core/base/dense_cache.hpp>
 #include <ginkgo/core/base/event.hpp>
 #include <ginkgo/core/base/precision_dispatch.hpp>
 #include <ginkgo/core/distributed/dense_communicator.hpp>
 #include <ginkgo/core/distributed/neighborhood_communicator.hpp>
-#include <ginkgo/core/distributed/vector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/base/dispatch_helper.hpp"
@@ -67,18 +63,28 @@ RowGatherer<LocalIndexType>::apply_prepare(
 
     // dispatch global vector
     run<Vector,
+#if GINKGO_ENABLE_HALF
+        half, std::complex<half>,
+#endif
+#if GINKGO_ENABLE_BFLOAT16
+        bfloat16, std::complex<bfloat16>,
+#endif
         double, float, std::complex<double>, std::complex<float>>(
         make_temporary_clone(exec, b).get(), [&](const auto* b_global) {
             using ValueType =
                 typename std::decay_t<decltype(*b_global)>::value_type;
-            auto b_local = b_global->get_local_vector();
+            // dispatch local vector with the same precision as the global
+            // vector
+            distributed::precision_dispatch<ValueType>([&]() {
+                auto b_local = b_global->get_local_vector();
 
-            dim<2> send_size(coll_comm_->get_send_size(),
-                             b_local->get_size()[1]);
-            auto send_buffer =
-                workspace.get<ValueType>(mpi_exec, send_size);
-            b_local->row_gather(&send_idxs_, send_buffer);
-            b_local->get_executor()->run(event::make_record_event(ev));
+                dim<2> send_size(coll_comm_->get_send_size(),
+                                 b_local->get_size()[1]);
+                auto send_buffer =
+                    workspace.get<ValueType>(mpi_exec, send_size);
+                b_local->row_gather(&send_idxs_, send_buffer);
+                b_local->get_executor()->run(event::make_record_event(ev));
+            });
         });
     return ev;
 }
@@ -115,6 +121,12 @@ mpi::request RowGatherer<LocalIndexType>::apply_finalize(
 
     // dispatch global vector
     run<Vector,
+#if GINKGO_ENABLE_HALF
+        half, std::complex<half>,
+#endif
+#if GINKGO_ENABLE_BFLOAT16
+        bfloat16, std::complex<bfloat16>,
+#endif
         double, float, std::complex<double>, std::complex<float>>(
         make_temporary_clone(exec, b).get(), [&](const auto* b_global) {
             using ValueType =
@@ -140,303 +152,6 @@ mpi::request RowGatherer<LocalIndexType>::apply_finalize(
                         mpi_exec, send_ptr, type.get(), recv_ptr, type.get());
                 },
                 x.get());
-        });
-    return req;
-}
-
-
-template <typename LocalIndexType>
-mpi::request RowGatherer<LocalIndexType>::apply_async_batched(
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    const std::vector<ptr_param<LinOp>>& batch_x) const
-{
-    GKO_THROW_IF_INVALID(batch_b.size() == batch_x.size(),
-                         "batch_b and batch_x must have the same size");
-    GKO_THROW_IF_INVALID(!batch_b.empty(), "batch must not be empty");
-    auto ev = this->apply_prepare_batched(batch_b, send_cache_);
-    return this->apply_finalize_batched(batch_b, batch_x, ev, send_cache_);
-}
-
-
-template <typename LocalIndexType>
-std::shared_ptr<const gko::detail::Event>
-RowGatherer<LocalIndexType>::apply_prepare_batched(
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    gko::detail::GenericDenseCache& workspace) const
-{
-    std::shared_ptr<const gko::detail::Event> ev = nullptr;
-    auto exec = this->get_executor();
-    auto use_host_buffer =
-        mpi::requires_host_buffer(exec, coll_comm_->get_base_communicator());
-    auto mpi_exec = use_host_buffer ? exec->get_master() : exec;
-
-    GKO_THROW_IF_INVALID(!batch_b.empty(), "batch must not be empty");
-
-    run<Vector,
-        double, float, std::complex<double>, std::complex<float>>(
-        make_temporary_clone(exec, batch_b[0].get()).get(),
-        [&](const auto* b0_global) {
-            using ValueType =
-                typename std::decay_t<decltype(*b0_global)>::value_type;
-            size_type total_cols = 0;
-            std::vector<size_type> col_offsets(batch_b.size());
-            std::vector<size_type> ncols_list(batch_b.size());
-            for (size_t i = 0; i < batch_b.size(); ++i) {
-                auto b_global = gko::as<
-                    Vector<ValueType>>(batch_b[i].get());
-                auto ncols =
-                    b_global->get_local_vector()->get_size()[1];
-                col_offsets[i] = total_cols;
-                ncols_list[i] = ncols;
-                total_cols += ncols;
-            }
-
-            dim<2> send_size(coll_comm_->get_send_size(), total_cols);
-            auto send_buffer =
-                workspace.get<ValueType>(mpi_exec, send_size);
-
-            for (size_t i = 0; i < batch_b.size(); ++i) {
-                auto b_global = gko::as<
-                    Vector<ValueType>>(batch_b[i].get());
-                auto b_local = b_global->get_local_vector();
-                auto ncols = ncols_list[i];
-                auto sub_view = send_buffer->create_submatrix(
-                    span{size_type(0),
-                         size_type(coll_comm_->get_send_size())},
-                    span{col_offsets[i],
-                         col_offsets[i] + ncols});
-                b_local->row_gather(&send_idxs_, sub_view.get());
-            }
-            mpi_exec->run(event::make_record_event(ev));
-        });
-    return ev;
-}
-
-
-template <typename LocalIndexType>
-mpi::request RowGatherer<LocalIndexType>::apply_finalize_batched(
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    const std::vector<ptr_param<LinOp>>& batch_x,
-    std::shared_ptr<const gko::detail::Event> ev,
-    gko::detail::GenericDenseCache& workspace) const
-{
-    mpi::request req;
-    auto exec = this->get_executor();
-    auto use_host_buffer =
-        mpi::requires_host_buffer(exec, coll_comm_->get_base_communicator());
-    auto mpi_exec = use_host_buffer ? exec->get_master() : exec;
-
-    GKO_THROW_IF_INVALID(!batch_b.empty(), "batch must not be empty");
-
-    run<Vector,
-        double, float, std::complex<double>, std::complex<float>>(
-        make_temporary_clone(exec, batch_b[0].get()).get(),
-        [&](const auto* b0_global) {
-            using ValueType =
-                typename std::decay_t<decltype(*b0_global)>::value_type;
-
-            size_type total_cols = 0;
-            std::vector<size_type> col_offsets(batch_b.size());
-            std::vector<size_type> ncols_list(batch_b.size());
-            for (size_t i = 0; i < batch_b.size(); ++i) {
-                auto b_global = gko::as<
-                    Vector<ValueType>>(batch_b[i].get());
-                auto ncols =
-                    b_global->get_local_vector()->get_size()[1];
-                col_offsets[i] = total_cols;
-                ncols_list[i] = ncols;
-                total_cols += ncols;
-            }
-
-            dim<2> send_size(coll_comm_->get_send_size(), total_cols);
-            auto send_buffer =
-                workspace.get<ValueType>(mpi_exec, send_size);
-
-            dim<2> recv_size(coll_comm_->get_recv_size(), total_cols);
-            auto recv_buffer =
-                matrix::Dense<ValueType>::create(mpi_exec, recv_size);
-
-            ev->synchronize();
-            mpi::contiguous_type type(
-                total_cols,
-                mpi::type_impl<ValueType>::get_type());
-            req = coll_comm_->i_all_to_all_v(
-                mpi_exec, send_buffer->get_values(), type.get(),
-                recv_buffer->get_values(), type.get());
-
-            req.wait();
-
-            for (size_t i = 0; i < batch_x.size(); ++i) {
-                auto x_local = gko::as<
-                    matrix::Dense<ValueType>>(batch_x[i].get());
-                auto recv_sub = recv_buffer->create_submatrix(
-                    span{size_type(0),
-                         size_type(coll_comm_->get_recv_size())},
-                    span{col_offsets[i],
-                         col_offsets[i] + ncols_list[i]});
-                x_local->copy_from(recv_sub.get());
-            }
-        });
-    return req;
-}
-
-
-template <typename LocalIndexType>
-HaloLayout<LocalIndexType> RowGatherer<LocalIndexType>::build_halo_layout(
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    const array<comm_index_type>& remote_targets,
-    const array<int64>& access_counts,
-    const std::vector<size_type>& row_block_sizes,
-    const std::vector<size_type>& rhs_num_cols) const
-{
-    GKO_THROW_IF_INVALID(rhs_num_cols.size() == batch_b.size(),
-                         "rhs_num_cols must match batch_b size");
-    const auto n_remote = remote_targets.get_size();
-    GKO_THROW_IF_INVALID(row_block_sizes.size() == n_remote,
-                         "row_block_sizes must match remote_targets size");
-    HaloLayout<LocalIndexType> layout;
-    const auto n_rhs = static_cast<size_type>(batch_b.size());
-    layout.num_remote_ranks = n_remote;
-    layout.original_row_block_sizes = row_block_sizes;
-
-    std::vector<comm_index_type> ranks(remote_targets.get_const_data(),
-                                       remote_targets.get_const_data() +
-                                           n_remote);
-    std::vector<int64> freqs(access_counts.get_const_data(),
-                             access_counts.get_const_data() + n_remote);
-
-    std::vector<size_type> order(n_remote);
-    std::iota(order.begin(), order.end(), size_type(0));
-    std::stable_sort(order.begin(), order.end(),
-                     [&](size_type a, size_type b) {
-                         return freqs[a] > freqs[b];
-                     });
-
-    layout.remote_ranks.resize(n_remote);
-    layout.access_frequencies.resize(n_remote);
-    layout.row_offsets.resize(n_remote + 1, 0);
-    for (size_type i = 0; i < n_remote; ++i) {
-        const auto seg = order[i];
-        layout.remote_ranks[i] = ranks[seg];
-        layout.access_frequencies[i] = freqs[seg];
-        layout.row_offsets[i + 1] =
-            layout.row_offsets[i] + row_block_sizes[seg];
-    }
-
-    layout.rhs_col_group.resize(n_remote);
-    for (size_type i = 0; i < n_remote; ++i) {
-        layout.rhs_col_group[i].resize(n_rhs);
-        std::iota(layout.rhs_col_group[i].begin(),
-                  layout.rhs_col_group[i].end(), size_type(0));
-    }
-
-    layout.rhs_num_cols = rhs_num_cols;
-    size_type total_cols = 0;
-    for (size_type i = 0; i < n_rhs; ++i) {
-        total_cols += rhs_num_cols[i];
-    }
-    layout.col_to_rhs_and_local.resize(total_cols);
-    layout.rhs_col_to_new.resize(n_rhs);
-    size_type new_col = 0;
-    for (size_type i = 0; i < n_rhs; ++i) {
-        const auto ncols = rhs_num_cols[i];
-        layout.rhs_col_to_new[i].resize(ncols);
-        for (size_type j = 0; j < ncols; ++j) {
-            layout.col_to_rhs_and_local[new_col] = {i, j};
-            layout.rhs_col_to_new[i][j] = new_col;
-            ++new_col;
-        }
-    }
-    return layout;
-}
-
-
-template <typename LocalIndexType>
-std::shared_ptr<const gko::detail::Event>
-RowGatherer<LocalIndexType>::apply_prepare_batched(
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    const HaloLayout<LocalIndexType>& layout,
-    gko::detail::GenericDenseCache& workspace) const
-{
-    std::shared_ptr<const gko::detail::Event> ev = nullptr;
-    auto exec = this->get_executor();
-    auto use_host_buffer =
-        mpi::requires_host_buffer(exec, coll_comm_->get_base_communicator());
-    auto mpi_exec = use_host_buffer ? exec->get_master() : exec;
-
-    GKO_THROW_IF_INVALID(!batch_b.empty(), "batch must not be empty");
-    GKO_THROW_IF_INVALID(
-        layout.rhs_num_cols.size() == batch_b.size(),
-        "HaloLayout rhs_num_cols must match batch_b size");
-
-    run<Vector,
-        double, float, std::complex<double>, std::complex<float>>(
-        make_temporary_clone(exec, batch_b[0].get()).get(),
-        [&](const auto* b_global) {
-            using ValueType =
-                typename std::decay_t<decltype(*b_global)>::value_type;
-            auto b_local = b_global->get_local_vector();
-
-            dim<2> send_size(coll_comm_->get_send_size(),
-                             b_local->get_size()[1]);
-            auto send_buffer =
-                workspace.get<ValueType>(mpi_exec, send_size);
-            b_local->row_gather(&send_idxs_, send_buffer);
-            b_local->get_executor()->run(event::make_record_event(ev));
-        });
-    return ev;
-}
-
-
-template <typename LocalIndexType>
-mpi::request RowGatherer<LocalIndexType>::apply_finalize_batched(
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    ptr_param<LinOp> recv_out,
-    const HaloLayout<LocalIndexType>& layout,
-    std::shared_ptr<const gko::detail::Event> ev,
-    gko::detail::GenericDenseCache& workspace) const
-{
-    mpi::request req;
-    auto exec = this->get_executor();
-    auto use_host_buffer =
-        mpi::requires_host_buffer(exec, coll_comm_->get_base_communicator());
-    auto mpi_exec = use_host_buffer ? exec->get_master() : exec;
-
-    GKO_THROW_IF_INVALID(!batch_b.empty(), "batch must not be empty");
-    GKO_THROW_IF_INVALID(
-        layout.rhs_num_cols.size() == batch_b.size(),
-        "HaloLayout rhs_num_cols must match batch_b size");
-
-    run<Vector,
-        double, float, std::complex<double>, std::complex<float>>(
-        make_temporary_clone(exec, batch_b[0].get()).get(),
-        [&](const auto* b0_global) {
-            using ValueType =
-                typename std::decay_t<decltype(*b0_global)>::value_type;
-
-            size_type total_cols = 0;
-            for (size_t i = 0; i < batch_b.size(); ++i) {
-                total_cols += layout.rhs_num_cols[i];
-            }
-
-            dim<2> send_size(coll_comm_->get_send_size(), total_cols);
-            auto send_buffer =
-                workspace.get<ValueType>(mpi_exec, send_size);
-
-            distributed::precision_dispatch<ValueType>(
-                [&](auto* recv_out_global) {
-                    auto recv_ptr = recv_out_global->get_local_values();
-                    auto send_ptr = send_buffer->get_values();
-                    ev->synchronize();
-                    mpi::contiguous_type type(
-                        total_cols,
-                        mpi::type_impl<ValueType>::get_type());
-                    req = coll_comm_->i_all_to_all_v(
-                        mpi_exec, send_ptr, type.get(), recv_ptr,
-                        type.get());
-                    req.wait();
-                },
-                recv_out.get());
         });
     return req;
 }
@@ -481,28 +196,6 @@ mpi::request apply_finalize(const RowGatherer<LocalIndexType>* rg,
 }
 
 
-template <typename LocalIndexType>
-std::shared_ptr<const gko::detail::Event> apply_prepare_batched(
-    const RowGatherer<LocalIndexType>* rg,
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    gko::detail::GenericDenseCache& workspace)
-{
-    return rg->apply_prepare_batched(batch_b, workspace);
-}
-
-
-template <typename LocalIndexType>
-mpi::request apply_finalize_batched(
-    const RowGatherer<LocalIndexType>* rg,
-    const std::vector<ptr_param<const LinOp>>& batch_b,
-    const std::vector<ptr_param<LinOp>>& batch_x,
-    std::shared_ptr<const gko::detail::Event> ev,
-    gko::detail::GenericDenseCache& workspace)
-{
-    return rg->apply_finalize_batched(batch_b, batch_x, ev, workspace);
-}
-
-
 #define GKO_DECLARE_TEST_APPLY_PREPARE(IndexType)            \
     std::shared_ptr<const gko::detail::Event> apply_prepare( \
         const RowGatherer<IndexType>*, ptr_param<const LinOp>)
@@ -532,27 +225,6 @@ GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_TEST_APPLY_FINALIZE_WORKSPACE);
 #undef GKO_DECLARE_TEST_APPLY_PREPARE_WORKSPACE
 #undef GKO_DECLARE_TEST_APPLY_FINALIZE
 #undef GKO_DECLARE_TEST_APPLY_FINALIZE_WORKSPACE
-
-
-#define GKO_DECLARE_TEST_APPLY_PREPARE_BATCHED(IndexType)                 \
-    std::shared_ptr<const gko::detail::Event> apply_prepare_batched(      \
-        const RowGatherer<IndexType>*,                                    \
-        const std::vector<ptr_param<const LinOp>>&,                       \
-        gko::detail::GenericDenseCache&)
-
-#define GKO_DECLARE_TEST_APPLY_FINALIZE_BATCHED(IndexType)                \
-    mpi::request apply_finalize_batched(                                  \
-        const RowGatherer<IndexType>*,                                    \
-        const std::vector<ptr_param<const LinOp>>&,                       \
-        const std::vector<ptr_param<LinOp>>&,                             \
-        std::shared_ptr<const gko::detail::Event>,                        \
-        gko::detail::GenericDenseCache&)
-
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_TEST_APPLY_PREPARE_BATCHED);
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_TEST_APPLY_FINALIZE_BATCHED);
-
-#undef GKO_DECLARE_TEST_APPLY_PREPARE_BATCHED
-#undef GKO_DECLARE_TEST_APPLY_FINALIZE_BATCHED
 
 
 }  // namespace detail
@@ -745,8 +417,6 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_ROW_GATHERER_CONSTRUCTOR);
 
 #undef GKO_DECLARE_ROW_GATHERER_CONSTRUCTOR
-
-
 }  // namespace distributed
 }  // namespace experimental
 }  // namespace gko

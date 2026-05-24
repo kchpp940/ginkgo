@@ -714,42 +714,6 @@ public:
      */
     void row_scale(ptr_param<const global_vector_type> scaling_factors);
 
-    /**
-     * Batched application of this distributed matrix to multiple RHS vectors.
-     * All vectors in the batch are communicated in a single halo exchange,
-     * reducing per-vector MPI overhead in multi-RHS scenarios.
-     *
-     * Each input vector in `batch_b` is multiplied by this matrix and the
-     * result is written to the corresponding output vector in `batch_x`.
-     * All input vectors must share the same partition as this matrix.
-     *
-     * @param batch_b  vector of input distributed::Vector pointers.
-     * @param batch_x  vector of output distributed::Vector pointers, one per
-     *                 input.
-     */
-    void apply_batched(const std::vector<ptr_param<const LinOp>>& batch_b,
-                       const std::vector<ptr_param<LinOp>>& batch_x) const;
-
-    /**
-     * Layout-aware batched application of this distributed matrix to
-     * multiple RHS vectors. Uses the supplied `HaloLayout` (typically
-     * built from `RowGatherer::build_halo_layout` together with the
-     * access statistics accumulated on the underlying index_map) to
-     * group remote partitions by descending access frequency and pack
-     * RHS columns accordingly. This lets RHS columns that depend on
-     * the same hot remote partition share a single contiguous halo
-     * exchange instead of each RHS being treated independently.
-     *
-     * @param batch_b  vector of input distributed::Vector pointers.
-     * @param batch_x  vector of output distributed::Vector pointers, one per
-     *                 input.
-     * @param layout   the pre-built HaloLayout describing the grouping.
-     */
-    void apply_batched_with_layout(
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        const std::vector<ptr_param<LinOp>>& batch_x,
-        const HaloLayout<LocalIndexType>& layout) const;
-
 protected:
     explicit Matrix(std::shared_ptr<const Executor> exec,
                     mpi::communicator comm);
@@ -774,10 +738,6 @@ protected:
 
     void apply_impl(const LinOp* alpha, const LinOp* b, const LinOp* beta,
                     LinOp* x) const override;
-
-    void apply_batched_impl(
-        const std::vector<ptr_param<const LinOp>>& batch_b,
-        const std::vector<ptr_param<LinOp>>& batch_x) const;
 
 private:
     std::shared_ptr<RowGatherer<LocalIndexType>> row_gatherer_;

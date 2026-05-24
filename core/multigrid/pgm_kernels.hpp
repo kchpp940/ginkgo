@@ -61,14 +61,21 @@ namespace pgm {
         std::shared_ptr<const DefaultExecutor> exec,                    \
         const matrix::Csr<ValueType, IndexType>* weight_mtx,            \
         const matrix::Diagonal<ValueType>* diag, array<IndexType>& agg, \
-        array<IndexType>& strongest_neighbor)
+        array<IndexType>& strongest_neighbor, double strong_threshold)
 
 #define GKO_DECLARE_PGM_ASSIGN_TO_EXIST_AGG(ValueType, IndexType)       \
     void assign_to_exist_agg(                                           \
         std::shared_ptr<const DefaultExecutor> exec,                    \
         const matrix::Csr<ValueType, IndexType>* weight_mtx,            \
         const matrix::Diagonal<ValueType>* diag, array<IndexType>& agg, \
-        array<IndexType>& intermediate_agg)
+        array<IndexType>& intermediate_agg, int isolated_point_policy)
+
+#define GKO_DECLARE_PGM_MERGE_SMALL_AGGREGATES(ValueType, IndexType)   \
+    void merge_small_aggregates(                                       \
+        std::shared_ptr<const DefaultExecutor> exec,                   \
+        const matrix::Csr<ValueType, IndexType>* weight_mtx,           \
+        array<IndexType>& agg, IndexType* num_agg,                     \
+        IndexType min_agg_size)
 
 #define GKO_DECLARE_PGM_COMPUTE_COARSE_COO(ValueType, IndexType)         \
     void compute_coarse_coo(                                             \
@@ -105,7 +112,9 @@ namespace pgm {
     template <typename ValueType, typename IndexType>              \
     GKO_DECLARE_PGM_COMPUTE_COARSE_COO(ValueType, IndexType);      \
     template <typename IndexType>                                  \
-    GKO_DECLARE_PGM_GATHER_INDEX(IndexType)
+    GKO_DECLARE_PGM_GATHER_INDEX(IndexType);                       \
+    template <typename ValueType, typename IndexType>              \
+    GKO_DECLARE_PGM_MERGE_SMALL_AGGREGATES(ValueType, IndexType)
 
 
 }  // namespace pgm
