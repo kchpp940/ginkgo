@@ -355,6 +355,8 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
     auto off_diag_col_idxs =
         imap_.map_to_local(global_off_diag_col_idxs, index_space::non_local);
 
+    imap_.record_accesses(off_diag_col_idxs);
+
     // read the diag matrix data
     const auto num_local_rows =
         static_cast<size_type>(row_partition->get_part_size(local_part));
@@ -574,6 +576,244 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
             }
         },
         b, x);
+}
+
+
+template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
+void Matrix<ValueType, LocalIndexType, GlobalIndexType>::apply_batched(
+    const std::vector<ptr_param<const LinOp>>& batch_b,
+    const std::vector<ptr_param<LinOp>>& batch_x) const
+{
+    GKO_THROW_IF_INVALID(batch_b.size() == batch_x.size(),
+                         "batch_b and batch_x must have the same size");
+    GKO_THROW_IF_INVALID(!batch_b.empty(), "batch must not be empty");
+    for (size_t i = 0; i < batch_b.size(); ++i) {
+        GKO_ASSERT_CONFORMANT(this, batch_b[i].get());
+        GKO_ASSERT_CONFORMANT(this, batch_x[i].get());
+    }
+    this->apply_batched_impl(batch_b, batch_x);
+}
+
+
+template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
+void Matrix<ValueType, LocalIndexType, GlobalIndexType>::apply_batched_impl(
+    const std::vector<ptr_param<const LinOp>>& batch_b,
+    const std::vector<ptr_param<LinOp>>& batch_x) const
+{
+    GKO_ASSERT_EQUAL_DIMENSIONS(this, batch_b[0].get());
+    GKO_ASSERT_EQUAL_DIMENSIONS(this, batch_x[0].get());
+
+    distributed::mixed_precision_dispatch_real_complex<ValueType>(
+        [this, &batch_b, &batch_x](const auto dense_b0, auto dense_x0) {
+            using x_value_type =
+                typename std::decay_t<decltype(*dense_x0)>::value_type;
+            using b_value_type =
+                typename std::decay_t<decltype(*dense_b0)>::value_type;
+            auto exec = this->get_executor();
+            auto comm = this->get_communicator();
+
+            std::vector<size_type> rhs_num_cols(batch_b.size());
+            for (size_t i = 0; i < batch_b.size(); ++i) {
+                auto dense_bi = gko::as<
+                    Vector<b_value_type>>(batch_b[i].get());
+                rhs_num_cols[i] =
+                    dense_bi->get_local_vector()->get_size()[1];
+            }
+
+            const auto& remote_targets =
+                imap_.get_remote_target_ids();
+            const auto& access_counts = imap_.get_access_counts();
+
+            const auto& remote_local_idxs =
+                imap_.get_remote_local_idxs();
+            const auto& offsets = remote_local_idxs.get_offsets();
+            auto n_remote = remote_targets.get_size();
+            std::vector<size_type> row_block_sizes(n_remote);
+            for (size_type i = 0; i < n_remote; ++i) {
+                row_block_sizes[i] = static_cast<size_type>(
+                    offsets.get_const_data()[i + 1] -
+                    offsets.get_const_data()[i]);
+            }
+
+            auto layout = row_gatherer_->build_halo_layout(
+                batch_b, remote_targets, access_counts, row_block_sizes,
+                rhs_num_cols);
+
+            std::vector<std::unique_ptr<::gko::matrix::Dense<x_value_type>>>
+                local_xs(batch_x.size());
+            for (size_t i = 0; i < batch_x.size(); ++i) {
+                auto dense_xi = gko::as<
+                    Vector<x_value_type>>(batch_x[i].get());
+                auto x_exec = dense_xi->get_executor();
+                local_xs[i] = ::gko::matrix::Dense<x_value_type>::create(
+                    x_exec, dense_xi->get_local_vector()->get_size(),
+                    gko::make_array_view(
+                        x_exec, dense_xi->get_local_vector()
+                                    ->get_num_stored_elements(),
+                        dense_xi->get_local_values()),
+                    dense_xi->get_local_vector()->get_stride());
+            }
+
+            size_type total_cols = 0;
+            for (size_t i = 0; i < batch_b.size(); ++i) {
+                total_cols += layout.rhs_num_cols[i];
+            }
+
+            auto [recv_vector, host_recv_vector] =
+                init_recv_buffers<b_value_type>(
+                    exec, row_gatherer_.get(), total_cols,
+                    recv_buffer_, host_recv_buffer_);
+
+            auto recv_ptr = mpi::requires_host_buffer(exec, comm)
+                                ? host_recv_vector.get()
+                                : recv_vector.get();
+
+            auto ev = this->row_gatherer_->apply_prepare_batched(
+                batch_b, layout, row_gatherer_->send_cache_);
+            for (size_t i = 0; i < batch_b.size(); ++i) {
+                auto dense_bi = gko::as<
+                    Vector<b_value_type>>(batch_b[i].get());
+                diag_mtx_->apply(dense_bi->get_local_vector(),
+                                 local_xs[i].get());
+            }
+            auto req = this->row_gatherer_->apply_finalize_batched(
+                batch_b, recv_ptr, layout, ev,
+                row_gatherer_->send_cache_);
+            req.wait();
+
+            if (recv_ptr != recv_vector.get()) {
+                recv_vector->copy_from(host_recv_vector);
+            }
+
+            auto recv_local_total = const_cast<::gko::matrix::Dense<b_value_type>*>(
+                recv_vector->get_local_vector());
+            for (size_t i = 0; i < batch_x.size(); ++i) {
+                const auto ncols = layout.rhs_num_cols[i];
+                for (size_type j = 0; j < ncols; ++j) {
+                    const auto new_col = layout.rhs_col_to_new[i][j];
+                    auto recv_col = recv_local_total->create_submatrix(
+                        span{size_type(0), recv_local_total->get_size()[0]},
+                        span{new_col, new_col + 1});
+                    auto x_col = local_xs[i]->create_submatrix(
+                        span{size_type(0), local_xs[i]->get_size()[0]},
+                        span{j, j + 1});
+                    if (auto coo = std::dynamic_pointer_cast<
+                            const ::gko::matrix::Coo<ValueType,
+                                                    LocalIndexType>>(
+                            off_diag_mtx_)) {
+                        coo->apply2(recv_col.get(), x_col.get());
+                    } else {
+                        off_diag_mtx_->apply(
+                            one_scalar_.template get<ValueType>().get(),
+                            recv_col.get(),
+                            one_scalar_
+                                .template get<x_value_type>()
+                                .get(),
+                            x_col.get());
+                    }
+                }
+            }
+        },
+        batch_b[0].get(), batch_x[0].get());
+}
+
+
+template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
+void Matrix<ValueType, LocalIndexType, GlobalIndexType>::
+    apply_batched_with_layout(
+        const std::vector<ptr_param<const LinOp>>& batch_b,
+        const std::vector<ptr_param<LinOp>>& batch_x,
+        const HaloLayout<LocalIndexType>& layout) const
+{
+    GKO_ASSERT_EQUAL_DIMENSIONS(this, batch_b[0].get());
+    GKO_ASSERT_EQUAL_DIMENSIONS(this, batch_x[0].get());
+
+    distributed::mixed_precision_dispatch_real_complex<ValueType>(
+        [this, &batch_b, &batch_x, &layout](const auto dense_b0,
+                                             auto dense_x0) {
+            using x_value_type =
+                typename std::decay_t<decltype(*dense_x0)>::value_type;
+            using b_value_type =
+                typename std::decay_t<decltype(*dense_b0)>::value_type;
+            auto exec = this->get_executor();
+            auto comm = this->get_communicator();
+
+            std::vector<std::unique_ptr<::gko::matrix::Dense<x_value_type>>>
+                local_xs(batch_x.size());
+            for (size_t i = 0; i < batch_x.size(); ++i) {
+                auto dense_xi = gko::as<
+                    Vector<x_value_type>>(batch_x[i].get());
+                auto x_exec = dense_xi->get_executor();
+                local_xs[i] = ::gko::matrix::Dense<x_value_type>::create(
+                    x_exec, dense_xi->get_local_vector()->get_size(),
+                    gko::make_array_view(
+                        x_exec, dense_xi->get_local_vector()
+                                    ->get_num_stored_elements(),
+                        dense_xi->get_local_values()),
+                    dense_xi->get_local_vector()->get_stride());
+            }
+
+            size_type total_cols = 0;
+            for (size_t i = 0; i < batch_b.size(); ++i) {
+                total_cols += layout.rhs_num_cols[i];
+            }
+
+            auto [recv_vector, host_recv_vector] =
+                init_recv_buffers<b_value_type>(
+                    exec, row_gatherer_.get(), total_cols,
+                    recv_buffer_, host_recv_buffer_);
+
+            auto recv_ptr = mpi::requires_host_buffer(exec, comm)
+                                ? host_recv_vector.get()
+                                : recv_vector.get();
+
+            auto ev = this->row_gatherer_->apply_prepare_batched(
+                batch_b, layout, row_gatherer_->send_cache_);
+            for (size_t i = 0; i < batch_b.size(); ++i) {
+                auto dense_bi = gko::as<
+                    Vector<b_value_type>>(batch_b[i].get());
+                diag_mtx_->apply(dense_bi->get_local_vector(),
+                                 local_xs[i].get());
+            }
+            auto req = this->row_gatherer_->apply_finalize_batched(
+                batch_b, recv_ptr, layout, ev,
+                row_gatherer_->send_cache_);
+            req.wait();
+
+            if (recv_ptr != recv_vector.get()) {
+                recv_vector->copy_from(host_recv_vector);
+            }
+
+            auto recv_local_total = const_cast<::gko::matrix::Dense<b_value_type>*>(
+                recv_vector->get_local_vector());
+            for (size_t i = 0; i < batch_x.size(); ++i) {
+                const auto ncols = layout.rhs_num_cols[i];
+                for (size_type j = 0; j < ncols; ++j) {
+                    const auto new_col = layout.rhs_col_to_new[i][j];
+                    auto recv_col = recv_local_total->create_submatrix(
+                        span{size_type(0), recv_local_total->get_size()[0]},
+                        span{new_col, new_col + 1});
+                    auto x_col = local_xs[i]->create_submatrix(
+                        span{size_type(0), local_xs[i]->get_size()[0]},
+                        span{j, j + 1});
+                    if (auto coo = std::dynamic_pointer_cast<
+                            const ::gko::matrix::Coo<ValueType,
+                                                    LocalIndexType>>(
+                            off_diag_mtx_)) {
+                        coo->apply2(recv_col.get(), x_col.get());
+                    } else {
+                        off_diag_mtx_->apply(
+                            one_scalar_.template get<ValueType>().get(),
+                            recv_col.get(),
+                            one_scalar_
+                                .template get<x_value_type>()
+                                .get(),
+                            x_col.get());
+                    }
+                }
+            }
+        },
+        batch_b[0].get(), batch_x[0].get());
 }
 
 

@@ -25,8 +25,6 @@
 #include "core/solver/gmres_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 
-#include <ginkgo/core/solver/mixed_refinement.hpp>
-
 
 namespace gko {
 namespace solver {
