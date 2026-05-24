@@ -383,6 +383,14 @@ template <typename ValueType, typename IndexType>
 void Csr<ValueType, IndexType>::convert_to(
     Coo<ValueType, IndexType>* result) const
 {
+    auto strategy = result->get_assembly_strategy();
+    if (strategy != experimental::assembly_strategy::none) {
+        matrix_data<value_type, index_type> data;
+        this->write(data);
+        experimental::apply_assembly_strategy(data, strategy);
+        result->read(data, strategy);
+        return;
+    }
     auto exec = this->get_executor();
     auto tmp = make_temporary_clone(exec, result);
     tmp->values_ = this->values_;
@@ -458,6 +466,14 @@ template <typename ValueType, typename IndexType>
 void Csr<ValueType, IndexType>::convert_to(
     Sellp<ValueType, IndexType>* result) const
 {
+    auto strategy = result->get_assembly_strategy();
+    if (strategy != experimental::assembly_strategy::none) {
+        matrix_data<value_type, index_type> data;
+        this->write(data);
+        experimental::apply_assembly_strategy(data, strategy);
+        result->read(data, strategy);
+        return;
+    }
     auto exec = this->get_executor();
     const auto stride_factor = result->get_stride_factor();
     const auto slice_size = result->get_slice_size();
@@ -513,6 +529,14 @@ template <typename ValueType, typename IndexType>
 void Csr<ValueType, IndexType>::convert_to(
     Ell<ValueType, IndexType>* result) const
 {
+    auto strategy = result->get_assembly_strategy();
+    if (strategy != experimental::assembly_strategy::none) {
+        matrix_data<value_type, index_type> data;
+        this->write(data);
+        experimental::apply_assembly_strategy(data, strategy);
+        result->read(data, strategy);
+        return;
+    }
     auto exec = this->get_executor();
     size_type max_nnz_per_row{};
     exec->run(csr::make_compute_max_row_nnz(this->row_ptrs_, max_nnz_per_row));
@@ -563,6 +587,28 @@ void Csr<ValueType, IndexType>::move_to(Fbcsr<ValueType, IndexType>* result)
 template <typename ValueType, typename IndexType>
 void Csr<ValueType, IndexType>::read(const mat_data& data)
 {
+    this->read(data, assembly_strategy_);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Csr<ValueType, IndexType>::read(const device_mat_data& data)
+{
+    this->read(data, assembly_strategy_);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Csr<ValueType, IndexType>::read(device_mat_data&& data)
+{
+    this->read(std::move(data), assembly_strategy_);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Csr<ValueType, IndexType>::read(const mat_data& data,
+                                     experimental::assembly_strategy strategy)
+{
     auto size = data.size;
     auto exec = this->get_executor();
     this->set_size(size);
@@ -581,6 +627,7 @@ void Csr<ValueType, IndexType>::read(const mat_data& data)
                             data.nonzeros.data()));
     exec->run(
         csr::make_aos_to_soa(*make_temporary_clone(exec, &host_data), view));
+    experimental::apply_assembly_strategy(view, strategy);
     exec->run(csr::make_convert_idxs_to_ptrs(view.get_const_row_idxs(),
                                              view.get_num_stored_elements(),
                                              size[0], this->get_row_ptrs()));
@@ -589,7 +636,8 @@ void Csr<ValueType, IndexType>::read(const mat_data& data)
 
 
 template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::read(const device_mat_data& data)
+void Csr<ValueType, IndexType>::read(const device_mat_data& data,
+                                     experimental::assembly_strategy strategy)
 {
     auto size = data.get_size();
     auto exec = this->get_executor();
@@ -598,29 +646,28 @@ void Csr<ValueType, IndexType>::read(const device_mat_data& data)
     // copy the column indices and values array from the device matrix data
     // into this. Compared to the read(device_mat_data&&) version, the internal
     // arrays keep their current ownership status.
-    this->values_ = make_const_array_view(data.get_executor(),
-                                          data.get_num_stored_elements(),
-                                          data.get_const_values());
-    this->col_idxs_ = make_const_array_view(data.get_executor(),
-                                            data.get_num_stored_elements(),
-                                            data.get_const_col_idxs());
-    const auto row_idxs = make_const_array_view(data.get_executor(),
-                                                data.get_num_stored_elements(),
-                                                data.get_const_row_idxs())
-                              .copy_to_array();
-    auto local_row_idxs = make_temporary_clone(exec, &row_idxs);
-    exec->run(csr::make_convert_idxs_to_ptrs(local_row_idxs->get_const_data(),
-                                             local_row_idxs->get_size(),
-                                             size[0], this->get_row_ptrs()));
+    device_mat_data local_data{exec, data};
+    experimental::apply_assembly_strategy(local_data, strategy);
+    this->values_ = make_const_array_view(exec,
+                                          local_data.get_num_stored_elements(),
+                                          local_data.get_const_values());
+    this->col_idxs_ = make_const_array_view(
+        exec, local_data.get_num_stored_elements(),
+        local_data.get_const_col_idxs());
+    exec->run(csr::make_convert_idxs_to_ptrs(
+        local_data.get_const_row_idxs(), local_data.get_num_stored_elements(),
+        size[0], this->get_row_ptrs()));
     this->make_srow();
 }
 
 
 template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::read(device_mat_data&& data)
+void Csr<ValueType, IndexType>::read(device_mat_data&& data,
+                                     experimental::assembly_strategy strategy)
 {
     auto size = data.get_size();
     auto exec = this->get_executor();
+    experimental::apply_assembly_strategy(data, strategy);
     auto arrays = data.empty_out();
     this->row_ptrs_.resize_and_reset(size[0] + 1);
     this->set_size(size);

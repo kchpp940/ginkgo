@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <memory>
 #include <tuple>
-#include <vector>
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/math.hpp>
@@ -163,7 +162,7 @@ void find_strongest_neighbor(
     std::shared_ptr<const ReferenceExecutor> exec,
     const matrix::Csr<ValueType, IndexType>* weight_mtx,
     const matrix::Diagonal<ValueType>* diag, array<IndexType>& agg,
-    array<IndexType>& strongest_neighbor, double strong_threshold)
+    array<IndexType>& strongest_neighbor)
 {
     const auto row_ptrs = weight_mtx->get_const_row_ptrs();
     const auto col_idxs = weight_mtx->get_const_col_idxs();
@@ -182,10 +181,6 @@ void find_strongest_neighbor(
                 }
                 auto weight =
                     vals[idx] / max(abs(diag_vals[row]), abs(diag_vals[col]));
-                // Apply strong connection threshold
-                if (weight < static_cast<ValueType>(strong_threshold)) {
-                    continue;
-                }
                 if (agg.get_const_data()[col] == -1 &&
                     std::tie(weight, col) >
                         std::tie(max_weight_unagg, strongest_unagg)) {
@@ -206,7 +201,7 @@ void find_strongest_neighbor(
                 // set the strongest neighbor in the unagg group
                 strongest_neighbor.get_data()[row] = strongest_unagg;
             } else {
-                // no neighbor (or all below threshold)
+                // no neighbor
                 strongest_neighbor.get_data()[row] = row;
             }
         }
@@ -222,8 +217,7 @@ void assign_to_exist_agg(std::shared_ptr<const ReferenceExecutor> exec,
                          const matrix::Csr<ValueType, IndexType>* weight_mtx,
                          const matrix::Diagonal<ValueType>* diag,
                          array<IndexType>& agg,
-                         array<IndexType>& intermediate_agg,
-                         int isolated_point_policy)
+                         array<IndexType>& intermediate_agg)
 {
     const auto row_ptrs = weight_mtx->get_const_row_ptrs();
     const auto col_idxs = weight_mtx->get_const_col_idxs();
@@ -253,46 +247,10 @@ void assign_to_exist_agg(std::shared_ptr<const ReferenceExecutor> exec,
                 strongest_agg = col;
             }
         }
-        if (isolated_point_policy == 1) {
-            // Isolate: always leave as singleton
-            agg_val[row] = row;
-        } else if (isolated_point_policy == 2) {
-            // Merge: first try to pair with another unaggregated point
-            if (strongest_agg != -1) {
-                agg_val[row] = agg_const_val[strongest_agg];
-            } else {
-                // No aggregated neighbor, look for unaggregated neighbor
-                IndexType partner = -1;
-                auto max_weight_unagg = zero<ValueType>();
-                for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
-                    auto col = col_idxs[idx];
-                    if (col == row) {
-                        continue;
-                    }
-                    auto weight = vals[idx] / max(abs(diag_vals[row]),
-                                                    abs(diag_vals[col]));
-                    if (agg_const_val[col] == -1 &&
-                        std::tie(weight, col) >
-                            std::tie(max_weight_unagg, partner)) {
-                        max_weight_unagg = weight;
-                        partner = col;
-                    }
-                }
-                if (partner != -1 && partner > row) {
-                    // Pair with another isolated point (use lower index)
-                    agg_val[row] = row;
-                    agg_val[partner] = row;
-                } else {
-                    agg_val[row] = row;
-                }
-            }
+        if (strongest_agg != -1) {
+            agg_val[row] = agg_const_val[strongest_agg];
         } else {
-            // Assign (policy 0): assign to nearest existing aggregate (default)
-            if (strongest_agg != -1) {
-                agg_val[row] = agg_const_val[strongest_agg];
-            } else {
-                agg_val[row] = row;
-            }
+            agg_val[row] = row;
         }
     }
 
@@ -355,85 +313,6 @@ void gather_index(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_GATHER_INDEX);
-
-
-template <typename ValueType, typename IndexType>
-void merge_small_aggregates(
-    std::shared_ptr<const DefaultExecutor> exec,
-    const matrix::Csr<ValueType, IndexType>* weight_mtx,
-    array<IndexType>& agg, IndexType* num_agg, IndexType min_agg_size)
-{
-    const auto num = agg.get_size();
-    const auto num_agg_local = *num_agg;
-    if (num_agg_local <= 1 || min_agg_size <= 1) {
-        return;
-    }
-
-    // Count the size of each aggregate
-    std::vector<IndexType> agg_sizes(num_agg_local, 0);
-    auto agg_data = agg.get_data();
-    for (size_type i = 0; i < num; i++) {
-        agg_sizes[agg_data[i]]++;
-    }
-
-    // For each aggregate that is too small, find its largest neighbor aggregate
-    // and merge into it
-    bool changed = true;
-    while (changed) {
-        changed = false;
-        for (size_type row = 0; row < num; row++) {
-            auto current_agg = agg_data[row];
-            if (agg_sizes[current_agg] >= min_agg_size) {
-                continue;
-            }
-            // Find the largest neighbor aggregate
-            IndexType largest_neighbor = current_agg;
-            IndexType largest_size = agg_sizes[current_agg];
-            const auto row_ptrs = weight_mtx->get_const_row_ptrs();
-            const auto col_idxs = weight_mtx->get_const_col_idxs();
-            for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
-                auto col = col_idxs[idx];
-                if (col == row) {
-                    continue;
-                }
-                auto neighbor_agg = agg_data[col];
-                if (neighbor_agg != current_agg &&
-                    agg_sizes[neighbor_agg] > largest_size) {
-                    largest_size = agg_sizes[neighbor_agg];
-                    largest_neighbor = neighbor_agg;
-                }
-            }
-            if (largest_neighbor != current_agg) {
-                // Merge all points in current_agg into largest_neighbor
-                for (size_type j = 0; j < num; j++) {
-                    if (agg_data[j] == current_agg) {
-                        agg_data[j] = largest_neighbor;
-                    }
-                }
-                agg_sizes[largest_neighbor] += agg_sizes[current_agg];
-                agg_sizes[current_agg] = 0;
-                changed = true;
-            }
-        }
-    }
-
-    // Renumber aggregates to remove gaps
-    std::vector<IndexType> agg_map(num_agg_local, -1);
-    IndexType new_num_agg = 0;
-    for (size_type i = 0; i < num; i++) {
-        auto old_agg = agg_data[i];
-        if (agg_map[old_agg] == -1) {
-            agg_map[old_agg] = new_num_agg++;
-        }
-    }
-    for (size_type i = 0; i < num; i++) {
-        agg_data[i] = agg_map[agg_data[i]];
-    }
-    *num_agg = new_num_agg;
-}
-
-GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PGM_MERGE_SMALL_AGGREGATES);
 
 
 }  // namespace pgm

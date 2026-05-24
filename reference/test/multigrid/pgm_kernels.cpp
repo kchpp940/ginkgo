@@ -459,7 +459,7 @@ TYPED_TEST(Pgm, FindStrongestNeighbor)
 
     gko::kernels::reference::pgm::find_strongest_neighbor(
         this->exec, this->weight.get(), this->mtx_diag.get(), agg,
-        strongest_neighbor, 0.0);
+        strongest_neighbor);
 
     ASSERT_EQ(snb_vals[0], 2);
     ASSERT_EQ(snb_vals[1], 0);
@@ -484,7 +484,7 @@ TYPED_TEST(Pgm, AssignToExistAgg)
 
     gko::kernels::reference::pgm::assign_to_exist_agg(
         this->exec, this->weight.get(), this->mtx_diag.get(), agg,
-        intermediate_agg, 0);
+        intermediate_agg);
 
     ASSERT_EQ(agg_vals[0], 0);
     ASSERT_EQ(agg_vals[1], 1);

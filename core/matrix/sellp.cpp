@@ -299,6 +299,14 @@ template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::convert_to(
     Csr<ValueType, IndexType>* result) const
 {
+    auto strategy = result->get_assembly_strategy();
+    if (strategy != experimental::assembly_strategy::none) {
+        matrix_data<value_type, index_type> data;
+        this->write(data);
+        experimental::apply_assembly_strategy(data, strategy);
+        result->read(data, strategy);
+        return;
+    }
     auto exec = this->get_executor();
     const auto num_rows = this->get_size()[0];
     {
@@ -330,15 +338,38 @@ void Sellp<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
 template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::read(const device_mat_data& data)
 {
+    this->read(data, assembly_strategy_);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Sellp<ValueType, IndexType>::read(device_mat_data&& data)
+{
+    this->read(std::move(data), assembly_strategy_);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Sellp<ValueType, IndexType>::read(const mat_data& data)
+{
+    this->read(data, assembly_strategy_);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Sellp<ValueType, IndexType>::read(const device_mat_data& data,
+                                       experimental::assembly_strategy strategy)
+{
     auto exec = this->get_executor();
     const auto size = data.get_size();
     slice_lengths_.resize_and_reset(ceildiv(size[0], slice_size_));
     slice_sets_.resize_and_reset(ceildiv(size[0], slice_size_) + 1);
     this->set_size(size);
     array<int64> row_ptrs{exec, size[0] + 1};
-    auto local_data = make_temporary_clone(exec, &data);
+    device_mat_data local_data{exec, data};
+    experimental::apply_assembly_strategy(local_data, strategy);
     exec->run(sellp::make_convert_idxs_to_ptrs(
-        local_data->get_const_row_idxs(), local_data->get_num_stored_elements(),
+        local_data.get_const_row_idxs(), local_data.get_num_stored_elements(),
         size[0], row_ptrs.get_data()));
     exec->run(sellp::make_compute_slice_sets(
         row_ptrs, this->get_slice_size(), this->get_stride_factor(),
@@ -348,22 +379,25 @@ void Sellp<ValueType, IndexType>::read(const device_mat_data& data)
     values_.resize_and_reset(total_cols * slice_size_);
     col_idxs_.resize_and_reset(total_cols * slice_size_);
     exec->run(sellp::make_fill_in_matrix_data(
-        *local_data, row_ptrs.get_const_data(), this->get_device_view()));
+        local_data, row_ptrs.get_const_data(), this->get_device_view()));
 }
 
 
 template <typename ValueType, typename IndexType>
-void Sellp<ValueType, IndexType>::read(device_mat_data&& data)
+void Sellp<ValueType, IndexType>::read(device_mat_data&& data,
+                                       experimental::assembly_strategy strategy)
 {
-    this->read(data);
+    this->read(data, strategy);
     data.empty_out();
 }
 
 
 template <typename ValueType, typename IndexType>
-void Sellp<ValueType, IndexType>::read(const mat_data& data)
+void Sellp<ValueType, IndexType>::read(const mat_data& data,
+                                       experimental::assembly_strategy strategy)
 {
-    this->read(device_mat_data::create_from_host(this->get_executor(), data));
+    this->read(device_mat_data::create_from_host(this->get_executor(), data),
+               strategy);
 }
 
 

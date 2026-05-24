@@ -246,6 +246,14 @@ template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::convert_to(
     Csr<ValueType, IndexType>* result) const
 {
+    auto strategy = result->get_assembly_strategy();
+    if (strategy != experimental::assembly_strategy::none) {
+        matrix_data<value_type, index_type> data;
+        this->write(data);
+        experimental::apply_assembly_strategy(data, strategy);
+        result->read(data, strategy);
+        return;
+    }
     auto exec = this->get_executor();
     const auto num_rows = this->get_size()[0];
     {
@@ -291,32 +299,58 @@ void Ell<ValueType, IndexType>::resize(dim<2> new_size, size_type max_row_nnz)
 template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::read(const device_mat_data& data)
 {
-    auto exec = this->get_executor();
-    array<int64> row_ptrs(exec, data.get_size()[0] + 1);
-    auto local_data = make_temporary_clone(exec, &data);
-    exec->run(ell::make_convert_idxs_to_ptrs(
-        local_data->get_const_row_idxs(), local_data->get_num_stored_elements(),
-        data.get_size()[0], row_ptrs.get_data()));
-    size_type max_nnz{};
-    exec->run(ell::make_compute_max_row_nnz(row_ptrs, max_nnz));
-    this->resize(data.get_size(), max_nnz);
-    exec->run(ell::make_fill_in_matrix_data(
-        *local_data, row_ptrs.get_const_data(), this->get_device_view()));
+    this->read(data, assembly_strategy_);
 }
 
 
 template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::read(device_mat_data&& data)
 {
-    this->read(data);
-    data.empty_out();
+    this->read(std::move(data), assembly_strategy_);
 }
 
 
 template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::read(const mat_data& data)
 {
-    this->read(device_mat_data::create_from_host(this->get_executor(), data));
+    this->read(data, assembly_strategy_);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Ell<ValueType, IndexType>::read(const device_mat_data& data,
+                                     experimental::assembly_strategy strategy)
+{
+    auto exec = this->get_executor();
+    array<int64> row_ptrs(exec, data.get_size()[0] + 1);
+    device_mat_data local_data{exec, data};
+    experimental::apply_assembly_strategy(local_data, strategy);
+    exec->run(ell::make_convert_idxs_to_ptrs(
+        local_data.get_const_row_idxs(), local_data.get_num_stored_elements(),
+        data.get_size()[0], row_ptrs.get_data()));
+    size_type max_nnz{};
+    exec->run(ell::make_compute_max_row_nnz(row_ptrs, max_nnz));
+    this->resize(data.get_size(), max_nnz);
+    exec->run(ell::make_fill_in_matrix_data(
+        local_data, row_ptrs.get_const_data(), this->get_device_view()));
+}
+
+
+template <typename ValueType, typename IndexType>
+void Ell<ValueType, IndexType>::read(device_mat_data&& data,
+                                     experimental::assembly_strategy strategy)
+{
+    this->read(data, strategy);
+    data.empty_out();
+}
+
+
+template <typename ValueType, typename IndexType>
+void Ell<ValueType, IndexType>::read(const mat_data& data,
+                                     experimental::assembly_strategy strategy)
+{
+    this->read(device_mat_data::create_from_host(this->get_executor(), data),
+               strategy);
 }
 
 

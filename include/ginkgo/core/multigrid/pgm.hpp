@@ -26,57 +26,6 @@ namespace multigrid {
 
 
 /**
- * @brief The PGM solver namespace.
- *
- * @ingroup pgm
- */
-namespace pgm {
-
-
-/**
- * Controls how isolated (unaggregated) points are handled after the main
- * matching phase.
- */
-enum class isolated_point_strategy {
-    /** Assign isolated points to the nearest existing aggregate (default). */
-    assign,
-    /** Leave isolated points as singleton aggregates. */
-    isolate,
-    /** Try to pair isolated points with other isolated points before falling
-     *  back to assign. */
-    merge
-};
-
-
-/**
- * Controls whether and how small aggregates are merged after the main
- * aggregation phase.
- */
-enum class merge_strategy {
-    /** No merging (default). */
-    none,
-    /** Merge aggregates smaller than `min_aggregate_size` with their largest
-     *  neighbor aggregate. */
-    size_based
-};
-
-
-/**
- * Controls the behavior when the generated coarse grid is too small.
- */
-enum class min_coarse_strategy {
-    /** No minimum size check (default). */
-    none,
-    /** Use identity prolongation/restriction operators when the coarse grid
-     *  size falls below `min_coarse_size`. */
-    fallback_to_identity
-};
-
-
-}  // namespace pgm
-
-
-/**
  * Parallel graph match (Pgm) is the aggregate method introduced in the
  * paper M. Naumov et al., "AmgX: A Library for GPU Accelerated Algebraic
  * Multigrid and Preconditioned Iterative Methods". Current implementation only
@@ -179,71 +128,6 @@ public:
          * incorrect.
          */
         bool GKO_FACTORY_PARAMETER_SCALAR(skip_sorting, false);
-
-        /**
-         * The strong connection threshold, valid in the interval 0.0 ~ 1.0.
-         *
-         * During the strongest neighbor finding phase, connections with weight
-         * below this threshold are ignored. A higher threshold leads to fewer
-         * strong connections, which typically results in larger aggregates.
-         * Set to 0.0 to disable (all connections are considered).
-         * Default: 0.0 (disabled), matching the original PGM behavior.
-         */
-        double GKO_FACTORY_PARAMETER_SCALAR(strong_connection_threshold, 0.0);
-
-        /**
-         * The isolated point handling strategy.
-         *
-         * Controls how unaggregated points are handled after the main matching
-         * phase. See pgm::isolated_point_strategy for available options.
-         * Default: pgm::isolated_point_strategy::assign (matches original PGM
-         * behavior).
-         */
-        pgm::isolated_point_strategy GKO_FACTORY_PARAMETER_SCALAR(
-            isolated_point_strategy, pgm::isolated_point_strategy::assign);
-
-        /**
-         * The aggregate merging strategy.
-         *
-         * Controls whether and how small aggregates are merged after the main
-         * aggregation phase. See pgm::merge_strategy for available options.
-         * Default: pgm::merge_strategy::none (matches original PGM behavior).
-         */
-        pgm::merge_strategy GKO_FACTORY_PARAMETER_SCALAR(
-            merge_strategy, pgm::merge_strategy::none);
-
-        /**
-         * The minimum aggregate size for the size-based merge strategy.
-         *
-         * Aggregates with fewer than this number of fine-level points will be
-         * merged into their largest neighboring aggregate. Only used when
-         * `merge_strategy` is set to pgm::merge_strategy::size_based.
-         * Default: 8.
-         */
-        int GKO_FACTORY_PARAMETER_SCALAR(min_aggregate_size, 8);
-
-        /**
-         * The minimum coarse size strategy.
-         *
-         * Controls the behavior when the generated coarse grid is too small.
-         * See pgm::min_coarse_strategy for available options.
-         * Default: pgm::min_coarse_strategy::none (matches original PGM
-         * behavior).
-         */
-        pgm::min_coarse_strategy GKO_FACTORY_PARAMETER_SCALAR(
-            min_coarse_strategy, pgm::min_coarse_strategy::none);
-
-        /**
-         * The minimum number of coarse-level rows.
-         *
-         * If the generated coarse grid would have fewer than this number of
-         * rows and `min_coarse_strategy` is set to
-         * pgm::min_coarse_strategy::fallback_to_identity, the coarsening is
-         * stopped and the identity prolongation/restriction operators are used
-         * instead, effectively skipping this multigrid level.
-         * Set to 0 to disable the minimum (matches original PGM behavior).
-         */
-        int GKO_FACTORY_PARAMETER_SCALAR(min_coarse_size, 0);
     };
     GKO_ENABLE_LIN_OP_FACTORY(Pgm, parameters, Factory);
     GKO_ENABLE_BUILD_METHOD(Factory);
@@ -292,13 +176,6 @@ protected:
     {
         GKO_ASSERT(parameters_.max_unassigned_ratio <= 1.0);
         GKO_ASSERT(parameters_.max_unassigned_ratio >= 0.0);
-        GKO_ASSERT(parameters_.strong_connection_threshold <= 1.0);
-        GKO_ASSERT(parameters_.strong_connection_threshold >= 0.0);
-        GKO_ASSERT(parameters_.min_aggregate_size > 0);
-        GKO_ASSERT(parameters_.min_coarse_size >= 0);
-        GKO_ASSERT(parameters_.min_coarse_strategy !=
-                       pgm::min_coarse_strategy::fallback_to_identity ||
-                   parameters_.min_coarse_size > 0);
         if (system_matrix_->get_size()[0] != 0) {
             // generate on the existed matrix
             this->generate();

@@ -56,7 +56,6 @@ GKO_REGISTER_OPERATION(fill_array, components::fill_array);
 GKO_REGISTER_OPERATION(fill_seq_array, components::fill_seq_array);
 GKO_REGISTER_OPERATION(convert_idxs_to_ptrs, components::convert_idxs_to_ptrs);
 GKO_REGISTER_OPERATION(gather_index, pgm::gather_index);
-GKO_REGISTER_OPERATION(merge_small_aggregates, pgm::merge_small_aggregates);
 
 
 }  // anonymous namespace
@@ -154,143 +153,6 @@ std::shared_ptr<matrix::Csr<ValueType, IndexType>> generate_coarse(
 }
 
 
-/**
- * @brief Strategy: Handle isolated points according to the selected policy.
- *
- * This function encapsulates the isolated point handling strategy, deciding
- * how unaggregated points should be assigned after the main matching phase.
- */
-template <typename ValueType, typename IndexType>
-void apply_isolated_point_strategy(
-    std::shared_ptr<const Executor> exec,
-    const matrix::Csr<ValueType, IndexType>* weight_mtx,
-    const matrix::Diagonal<ValueType>* diag, array<IndexType>& agg,
-    array<IndexType>& intermediate_agg, IndexType num_unagg,
-    bool deterministic, pgm::isolated_point_strategy strategy)
-{
-    if (num_unagg == 0) {
-        return;
-    }
-
-    if (deterministic) {
-        intermediate_agg = agg;
-    }
-
-    int policy_int = 0;
-    switch (strategy) {
-    case pgm::isolated_point_strategy::assign:
-        policy_int = 0;
-        break;
-    case pgm::isolated_point_strategy::isolate:
-        policy_int = 1;
-        break;
-    case pgm::isolated_point_strategy::merge:
-        policy_int = 2;
-        break;
-    }
-
-    exec->run(pgm::make_assign_to_exist_agg(
-        weight_mtx, diag, agg, intermediate_agg, policy_int));
-}
-
-
-/**
- * @brief Strategy: Merge small aggregates according to the selected policy.
- *
- * This function encapsulates the aggregate merging strategy, deciding
- * whether and how small aggregates should be merged.
- */
-template <typename ValueType, typename IndexType>
-void apply_merge_strategy(std::shared_ptr<const Executor> exec,
-                          const matrix::Csr<ValueType, IndexType>* weight_mtx,
-                          array<IndexType>& agg, IndexType& num_agg,
-                          IndexType min_aggregate_size,
-                          pgm::merge_strategy strategy)
-{
-    if (strategy == pgm::merge_strategy::size_based &&
-        min_aggregate_size > 1 && num_agg > 1) {
-        exec->run(pgm::make_merge_small_aggregates(
-            weight_mtx, agg, &num_agg, min_aggregate_size));
-    }
-}
-
-
-/**
- * @brief Unified operator generation for all strategy combinations.
- *
- * This function is the single code path that generates prolongation,
- * restriction, and coarse matrix operators. All strategy combinations
- * (including fallback-to-identity) converge here to guarantee dimension
- * consistency.
- *
- * @param exec  the executor
- * @param local_matrix  the fine-level CSR matrix
- * @param agg  the aggregate mapping (fine_idx -> coarse_idx)
- * @param num_agg  the number of coarse rows
- * @return a tuple (prolong, coarse, restrict) with consistent dimensions
- */
-template <typename ValueType, typename IndexType>
-std::tuple<std::shared_ptr<LinOp>, std::shared_ptr<LinOp>,
-           std::shared_ptr<LinOp>>
-build_multigrid_operators(
-    std::shared_ptr<const Executor> exec,
-    std::shared_ptr<const matrix::Csr<ValueType, IndexType>> local_matrix,
-    const array<IndexType>& agg, IndexType num_agg)
-{
-    using csr_type = matrix::Csr<ValueType, IndexType>;
-    auto fine_dim = local_matrix->get_size()[0];
-    auto coarse_dim = static_cast<gko::dim<2>::dimension_type>(num_agg);
-
-    // prolong: fine_dim x coarse_dim
-    auto prolong_row_gather = share(matrix::RowGatherer<IndexType>::create(
-        exec, gko::dim<2>{fine_dim, coarse_dim}));
-    exec->copy_from(exec, agg.get_size(), agg.get_const_data(),
-                    prolong_row_gather->get_row_idxs());
-
-    // restrict: coarse_dim x fine_dim
-    auto restrict_sparsity =
-        share(matrix::SparsityCsr<ValueType, IndexType>::create(
-            exec, gko::dim<2>{coarse_dim, fine_dim}, fine_dim));
-    agg_to_restrict(exec, num_agg, agg, restrict_sparsity->get_row_ptrs(),
-                    restrict_sparsity->get_col_idxs());
-
-    // coarse: coarse_dim x coarse_dim
-    auto coarse_matrix =
-        generate_coarse(exec, local_matrix.get(), num_agg, agg);
-
-    return std::tie(prolong_row_gather, coarse_matrix, restrict_sparsity);
-}
-
-
-/**
- * @brief Strategy: Decide whether to use real coarsening or fall back to
- * identity, then delegate to the unified operator builder.
- *
- * If the fallback condition is met, the aggregate is first rewritten as an
- * identity mapping (agg[i] = i, num_agg = fine_dim) so that the same
- * build_multigrid_operators() produces identity prolong/restrict and the
- * original matrix as coarse.
- */
-template <typename ValueType, typename IndexType>
-std::tuple<std::shared_ptr<LinOp>, std::shared_ptr<LinOp>,
-           std::shared_ptr<LinOp>>
-apply_min_coarse_strategy(
-    std::shared_ptr<const Executor> exec,
-    std::shared_ptr<const matrix::Csr<ValueType, IndexType>> local_matrix,
-    array<IndexType>& agg, IndexType num_agg, IndexType min_coarse_size,
-    pgm::min_coarse_strategy strategy)
-{
-    if (strategy == pgm::min_coarse_strategy::fallback_to_identity &&
-        min_coarse_size > 0 && num_agg < min_coarse_size) {
-        // Rewrite agg to identity mapping: agg[i] = i
-        auto fine_dim = local_matrix->get_size()[0];
-        exec->run(pgm::make_fill_seq_array(agg.get_data(), fine_dim));
-        num_agg = static_cast<IndexType>(fine_dim);
-    }
-    return build_multigrid_operators(exec, local_matrix, agg, num_agg);
-}
-
-
 }  // namespace
 
 
@@ -313,51 +175,6 @@ Pgm<ValueType, IndexType>::parse(const config::pnode& config,
     }
     if (auto& obj = config_check.get("skip_sorting")) {
         params.with_skip_sorting(config::get_value<bool>(obj));
-    }
-    if (auto& obj = config_check.get("strong_connection_threshold")) {
-        params.with_strong_connection_threshold(config::get_value<double>(obj));
-    }
-    if (auto& obj = config_check.get("isolated_point_strategy")) {
-        auto strategy = obj.get_string();
-        if (strategy == "assign") {
-            params.with_isolated_point_strategy(
-                pgm::isolated_point_strategy::assign);
-        } else if (strategy == "isolate") {
-            params.with_isolated_point_strategy(
-                pgm::isolated_point_strategy::isolate);
-        } else if (strategy == "merge") {
-            params.with_isolated_point_strategy(
-                pgm::isolated_point_strategy::merge);
-        } else {
-            GKO_INVALID_CONFIG_VALUE("isolated_point_strategy", strategy);
-        }
-    }
-    if (auto& obj = config_check.get("merge_strategy")) {
-        auto strategy = obj.get_string();
-        if (strategy == "none") {
-            params.with_merge_strategy(pgm::merge_strategy::none);
-        } else if (strategy == "size_based") {
-            params.with_merge_strategy(pgm::merge_strategy::size_based);
-        } else {
-            GKO_INVALID_CONFIG_VALUE("merge_strategy", strategy);
-        }
-    }
-    if (auto& obj = config_check.get("min_aggregate_size")) {
-        params.with_min_aggregate_size(config::get_value<int>(obj));
-    }
-    if (auto& obj = config_check.get("min_coarse_strategy")) {
-        auto strategy = obj.get_string();
-        if (strategy == "none") {
-            params.with_min_coarse_strategy(pgm::min_coarse_strategy::none);
-        } else if (strategy == "fallback_to_identity") {
-            params.with_min_coarse_strategy(
-                pgm::min_coarse_strategy::fallback_to_identity);
-        } else {
-            GKO_INVALID_CONFIG_VALUE("min_coarse_strategy", strategy);
-        }
-    }
-    if (auto& obj = config_check.get("min_coarse_size")) {
-        params.with_min_coarse_size(config::get_value<int>(obj));
     }
 
     return params;
@@ -399,8 +216,7 @@ Pgm<ValueType, IndexType>::generate_local(
     for (int i = 0; i < parameters_.max_iterations; i++) {
         // Find the strongest neighbor of each row
         exec->run(pgm::make_find_strongest_neighbor(
-            weight_mtx.get(), diag.get(), agg_, strongest_neighbor,
-            parameters_.strong_connection_threshold));
+            weight_mtx.get(), diag.get(), agg_, strongest_neighbor));
         // Match edges
         exec->run(pgm::make_match_edge(strongest_neighbor, agg_));
         // Get the num_unagg
@@ -413,27 +229,38 @@ Pgm<ValueType, IndexType>::generate_local(
         }
         num_unagg_prev = num_unagg;
     }
-
-    // Strategy 1: Handle isolated points
-    apply_isolated_point_strategy(exec, weight_mtx.get(), diag.get(), agg_,
-                                  intermediate_agg, num_unagg,
-                                  parameters_.deterministic,
-                                  parameters_.isolated_point_strategy);
-
+    // Handle the left unassign points
+    if (num_unagg != 0 && parameters_.deterministic) {
+        // copy the agg to intermediate_agg
+        intermediate_agg = agg_;
+    }
+    if (num_unagg != 0) {
+        // Assign all left points
+        exec->run(pgm::make_assign_to_exist_agg(weight_mtx.get(), diag.get(),
+                                                agg_, intermediate_agg));
+    }
     IndexType num_agg = 0;
     // Renumber the index
     exec->run(pgm::make_renumber(agg_, &num_agg));
+    gko::dim<2>::dimension_type coarse_dim = num_agg;
+    auto fine_dim = local_matrix->get_size()[0];
+    // prolong_row_gather is the lightway implementation for prolongation
+    auto prolong_row_gather = share(matrix::RowGatherer<IndexType>::create(
+        exec, gko::dim<2>{fine_dim, coarse_dim}));
+    exec->copy_from(exec, agg_.get_size(), agg_.get_const_data(),
+                    prolong_row_gather->get_row_idxs());
+    auto restrict_sparsity =
+        share(matrix::SparsityCsr<ValueType, IndexType>::create(
+            exec, gko::dim<2>{coarse_dim, fine_dim}, fine_dim));
+    agg_to_restrict(exec, num_agg, agg_, restrict_sparsity->get_row_ptrs(),
+                    restrict_sparsity->get_col_idxs());
 
-    // Strategy 2: Merge small aggregates
-    apply_merge_strategy(exec, weight_mtx.get(), agg_, num_agg,
-                         static_cast<IndexType>(parameters_.min_aggregate_size),
-                         parameters_.merge_strategy);
+    // Construct the coarse matrix
+    // TODO: improve it
+    auto coarse_matrix =
+        generate_coarse(exec, local_matrix.get(), num_agg, agg_);
 
-    // Strategy 3: Handle minimum coarse size and generate operators
-    return apply_min_coarse_strategy(
-        exec, local_matrix, agg_, num_agg,
-        static_cast<IndexType>(parameters_.min_coarse_size),
-        parameters_.min_coarse_strategy);
+    return std::tie(prolong_row_gather, coarse_matrix, restrict_sparsity);
 }
 
 
