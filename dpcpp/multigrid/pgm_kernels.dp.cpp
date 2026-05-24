@@ -80,6 +80,9 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
                         const IndexType* col_idxs, const ValueType* vals,
                         matrix::view::coo<ValueType, IndexType> coarse_coo)
 {
+    if (fine_nnz == 0 || coarse_coo.num_stored_elements == 0) {
+        return;
+    }
     // WORKAROUND: reduce_by_segment needs unique policy. Otherwise, dpcpp
     // throws same mangled name error. Related:
     // https://github.com/oneapi-src/oneDPL/issues/507

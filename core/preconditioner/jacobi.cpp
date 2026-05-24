@@ -24,7 +24,6 @@
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
-#include "core/preconditioner/preconditioner_status.hpp"
 
 
 namespace gko {
@@ -410,17 +409,6 @@ void Jacobi<ValueType, IndexType>::generate(const LinOp* system_matrix,
             csr_mtx.get(), num_blocks_, parameters_.max_block_size,
             parameters_.accuracy, storage_scheme_, conditioning_, precisions,
             parameters_.block_pointers, blocks_));
-    }
-
-    // Check for non-finite values in the generated blocks
-    {
-        const auto num_blocks_vals = blocks_.get_size();
-        array<ValueType> blocks_check{exec->get_master(), num_blocks_vals};
-        exec->get_master()->copy_from(exec, num_blocks_vals,
-                                      blocks_.get_const_data(),
-                                      blocks_check.get_data());
-        status::check_non_finite<ValueType, IndexType>(
-            blocks_check, num_blocks_vals, "Jacobi");
     }
 }
 

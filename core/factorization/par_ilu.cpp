@@ -8,7 +8,6 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
-#include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/base/polymorphic_object.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/config/config.hpp>
@@ -21,7 +20,6 @@
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/factorization/par_ilu_kernels.hpp"
 #include "core/matrix/csr_kernels.hpp"
-#include "core/preconditioner/preconditioner_status.hpp"
 
 
 namespace gko {
@@ -99,7 +97,6 @@ ParIlu<ValueType, IndexType>::generate_l_u(
 
     const auto matrix_size = csr_system_matrix->get_size();
     const auto number_rows = matrix_size[0];
-    array<int> pivot_status{exec, number_rows};
     array<IndexType> l_row_ptrs{exec, number_rows + 1};
     array<IndexType> u_row_ptrs{exec, number_rows + 1};
     exec->run(par_ilu_factorization::make_initialize_row_ptrs_l_u(
@@ -149,7 +146,7 @@ ParIlu<ValueType, IndexType>::generate_l_u(
 
     exec->run(par_ilu_factorization::make_compute_l_u_factors(
         parameters_.iterations, coo_system_matrix_ptr->get_const_device_view(),
-        l_factor.get(), u_factor_transpose, pivot_status));
+        l_factor.get(), u_factor_transpose));
 
     // Transpose it again, which is basically a conversion from CSC back to CSR
     // Since the transposed version has the exact same non-zero positions
@@ -157,17 +154,6 @@ ParIlu<ValueType, IndexType>::generate_l_u(
     // call from CSR, leaving just the `transpose()` kernel call
     exec->run(par_ilu_factorization::make_csr_transpose(u_factor_transpose,
                                                         u_factor.get()));
-
-    // Check for pivot failure status
-    {
-        const auto num_rows = number_rows;
-        array<int> pivot_status_check{exec->get_master(), num_rows};
-        exec->get_master()->copy_from(exec, num_rows,
-                                      pivot_status.get_const_data(),
-                                      pivot_status_check.get_data());
-        preconditioner::status::check_pivot_status<ValueType, IndexType>(
-            pivot_status_check, num_rows, "ParIlu");
-    }
 
     return Composition<ValueType>::create(std::move(l_factor),
                                           std::move(u_factor));

@@ -91,8 +91,7 @@ __global__ __launch_bounds__(default_block_size) void factorize(
     const IndexType* __restrict__ storage_offsets,
     const int32* __restrict__ storage, const int64* __restrict__ row_descs,
     const IndexType* __restrict__ diag_idxs, ValueType* __restrict__ vals,
-    syncfree_storage dep_storage, size_type num_rows,
-    int* __restrict__ pivot_status)
+    syncfree_storage dep_storage, size_type num_rows)
 {
     using scheduler_t =
         syncfree_scheduler<default_block_size, config::warp_size, IndexType>;
@@ -124,24 +123,7 @@ __global__ __launch_bounds__(default_block_size) void factorize(
         const auto dep_end = row_ptrs[dep + 1];
         scheduler.wait(dep);
         const auto diag = vals[diag_idx];
-        const auto abs_diag = abs(diag);
-        const auto eps =
-            std::numeric_limits<remove_complex<ValueType>>::epsilon() *
-            static_cast<remove_complex<ValueType>>(1e3);
-        ValueType scale;
-        if (abs_diag < eps) {
-            // Mark pivot failure instead of writing NaN
-            if (lane == 0) {
-                if (abs_diag == zero<remove_complex<ValueType>>()) {
-                    pivot_status[dep] = 1;  // zero_pivot
-                } else {
-                    pivot_status[dep] = 2;  // near_zero_pivot
-                }
-            }
-            scale = zero<ValueType>();
-        } else {
-            scale = val / diag;
-        }
+        const auto scale = val / diag;
         // prevent data races between preceding read and following write of
         // vals[lower_nz]
         warp.sync();
@@ -284,19 +266,9 @@ void factorize(std::shared_ptr<const DefaultExecutor> exec,
                const IndexType* lookup_offsets, const int64* lookup_descs,
                const int32* lookup_storage, const IndexType* diag_idxs,
                matrix::Csr<ValueType, IndexType>* factors, bool full_fillin,
-               array<int>& tmp_storage, array<int>& pivot_status)
+               array<int>& tmp_storage)
 {
     const auto num_rows = factors->get_size()[0];
-    // Initialize pivot_status to success (0) on device
-    if (num_rows > 0) {
-        array<int> host_pivot_status{exec->get_master(), num_rows};
-        for (size_type i = 0; i < num_rows; ++i) {
-            host_pivot_status.get_data()[i] = 0;
-        }
-        exec->copy_from(exec->get_master(), num_rows,
-                        host_pivot_status.get_const_data(),
-                        pivot_status.get_data());
-    }
     if (num_rows > 0) {
         syncfree_storage storage(exec, tmp_storage, num_rows);
         const auto num_blocks =
@@ -307,16 +279,14 @@ void factorize(std::shared_ptr<const DefaultExecutor> exec,
                     factors->get_const_row_ptrs(),
                     factors->get_const_col_idxs(), lookup_offsets,
                     lookup_storage, lookup_descs, diag_idxs,
-                    as_device_type(factors->get_values()), storage, num_rows,
-                    pivot_status.get_data());
+                    as_device_type(factors->get_values()), storage, num_rows);
         } else {
             kernel::factorize<false>
                 <<<num_blocks, default_block_size, 0, exec->get_stream()>>>(
                     factors->get_const_row_ptrs(),
                     factors->get_const_col_idxs(), lookup_offsets,
                     lookup_storage, lookup_descs, diag_idxs,
-                    as_device_type(factors->get_values()), storage, num_rows,
-                    pivot_status.get_data());
+                    as_device_type(factors->get_values()), storage, num_rows);
         }
     }
 }

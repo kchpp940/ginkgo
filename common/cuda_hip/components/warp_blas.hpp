@@ -50,11 +50,9 @@ __device__ __forceinline__ void apply_gauss_jordan_transform(
     ValueType* __restrict__ row, bool& __restrict__ status)
 {
     auto key_col_elem = group.shfl(row[key_col], key_row);
-    const auto abs_elem = abs(key_col_elem);
-    const auto eps =
-        std::numeric_limits<remove_complex<ValueType>>::epsilon() *
-        static_cast<remove_complex<ValueType>>(1e3);
-    if (abs_elem < eps) {
+    if (is_zero(key_col_elem)) {
+        // TODO: implement error handling for GPUs to be able to properly
+        //       report it here
         status = false;
         return;
     }
@@ -97,11 +95,9 @@ __device__ __forceinline__ void apply_gauss_jordan_transform_with_rhs(
 {
     auto key_col_elem = group.shfl(row[key_col], key_row);
     auto key_rhs_elem = group.shfl(rhs[0], key_row);
-    const auto abs_elem = abs(key_col_elem);
-    const auto eps =
-        std::numeric_limits<remove_complex<ValueType>>::epsilon() *
-        static_cast<remove_complex<ValueType>>(1e3);
-    if (abs_elem < eps) {
+    if (is_zero(key_col_elem)) {
+        // TODO: implement error handling for GPUs to be able to properly
+        //       report it here
         status = false;
         return;
     }

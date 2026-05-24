@@ -26,8 +26,7 @@ void compute_l_u_factors(
     std::shared_ptr<const ReferenceExecutor> exec, size_type iterations,
     matrix::view::coo<const ValueType, const IndexType> system_matrix,
     matrix::Csr<ValueType, IndexType>* l_factor,
-    matrix::Csr<ValueType, IndexType>* u_factor,
-    array<int>& pivot_status)
+    matrix::Csr<ValueType, IndexType>* u_factor)
 {
     // If `iterations` is set to `Auto`, a single iteration is sufficient since
     // it is computed sequentially
@@ -41,11 +40,6 @@ void compute_l_u_factors(
     const auto col_idxs_u = u_factor->get_const_col_idxs();
     auto vals_l = l_factor->get_values();
     auto vals_u = u_factor->get_values();
-    const auto num_rows = u_factor->get_size()[0];
-    // Initialize pivot_status to success (0)
-    for (size_type i = 0; i < num_rows; ++i) {
-        pivot_status.get_data()[i] = 0;
-    }
     for (size_type iter = 0; iter < iterations; ++iter) {
         for (size_type el = 0; el < system_matrix.num_stored_elements; ++el) {
             const auto row = row_idxs[el];
@@ -76,24 +70,9 @@ void compute_l_u_factors(
             sum += last_operation;  // undo the last operation
 
             if (row > col) {  // modify entry in L
-                const auto diag_val = vals_u[row_ptrs_u[col + 1] - 1];
-                const auto abs_diag = abs(diag_val);
-                const auto eps =
-                    std::numeric_limits<remove_complex<ValueType>>::epsilon() *
-                    static_cast<remove_complex<ValueType>>(1e3);
-                if (abs_diag < eps) {
-                    // Mark pivot failure instead of writing NaN
-                    if (abs_diag == zero<remove_complex<ValueType>>()) {
-                        pivot_status.get_data()[col] = 1;  // zero_pivot
-                    } else {
-                        pivot_status.get_data()[col] = 2;  // near_zero_pivot
-                    }
-                    vals_l[row_l - 1] = zero<ValueType>();
-                } else {
-                    auto to_write = sum / diag_val;
-                    if (is_finite(to_write)) {
-                        vals_l[row_l - 1] = to_write;
-                    }
+                auto to_write = sum / vals_u[row_ptrs_u[col + 1] - 1];
+                if (is_finite(to_write)) {
+                    vals_l[row_l - 1] = to_write;
                 }
             } else {  // modify entry in U
                 auto to_write = sum;

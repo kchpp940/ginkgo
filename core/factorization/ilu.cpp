@@ -8,7 +8,6 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
-#include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/config/config.hpp>
 #include <ginkgo/core/config/registry.hpp>
 #include <ginkgo/core/factorization/lu.hpp>
@@ -21,7 +20,6 @@
 #include "core/factorization/ilu_kernels.hpp"
 #include "core/factorization/lu_kernels.hpp"
 #include "core/matrix/csr_lookup.hpp"
-#include "core/preconditioner/preconditioner_status.hpp"
 
 
 namespace gko {
@@ -101,7 +99,6 @@ std::unique_ptr<Composition<ValueType>> Ilu<ValueType, IndexType>::generate_l_u(
         local_system_matrix.get(), false));
 
     std::shared_ptr<const matrix_type> ilu;
-    array<int> pivot_status{exec, local_system_matrix->get_size()[0]};
     // Compute ILU factorization
     if (parameters_.algorithm == incomplete_algorithm::syncfree ||
         (!std::dynamic_pointer_cast<const ReferenceExecutor>(exec) &&
@@ -130,12 +127,11 @@ std::unique_ptr<Composition<ValueType>> Ilu<ValueType, IndexType>::generate_l_u(
         exec->run(ilu_factorization::make_factorize(
             lookup.storage_offsets.get_const_data(),
             lookup.row_descs.get_const_data(), lookup.storage.get_const_data(),
-            diag_idxs.get_const_data(), factors.get(), false, tmp,
-            pivot_status));
+            diag_idxs.get_const_data(), factors.get(), false, tmp));
         ilu = factors;
     } else {
-        exec->run(ilu_factorization::make_sparselib_ilu(
-            local_system_matrix.get(), pivot_status));
+        exec->run(
+            ilu_factorization::make_sparselib_ilu(local_system_matrix.get()));
         ilu = local_system_matrix;
     }
     // Separate L and U factors: nnz
@@ -165,17 +161,6 @@ std::unique_ptr<Composition<ValueType>> Ilu<ValueType, IndexType>::generate_l_u(
     // Separate L and U: columns and values
     exec->run(ilu_factorization::make_initialize_l_u(ilu.get(), l_factor.get(),
                                                      u_factor.get()));
-
-    // Check for pivot failure status
-    {
-        const auto num_rows = local_system_matrix->get_size()[0];
-        array<int> pivot_status_check{exec->get_master(), num_rows};
-        exec->get_master()->copy_from(exec, num_rows,
-                                      pivot_status.get_const_data(),
-                                      pivot_status_check.get_data());
-        preconditioner::status::check_pivot_status<ValueType, IndexType>(
-            pivot_status_check, num_rows, "Ilu");
-    }
 
     return Composition<ValueType>::create(std::move(l_factor),
                                           std::move(u_factor));
