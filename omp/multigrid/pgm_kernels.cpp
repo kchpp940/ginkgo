@@ -68,9 +68,6 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
                         const IndexType* col_idxs, const ValueType* vals,
                         matrix::view::coo<ValueType, IndexType> coarse_coo)
 {
-    if (fine_nnz == 0 || coarse_coo.num_stored_elements == 0) {
-        return;
-    }
     auto coarse_row = coarse_coo.row_idxs;
     auto coarse_col = coarse_coo.col_idxs;
     auto coarse_val = coarse_coo.values;

@@ -87,9 +87,6 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
                         const IndexType* col_idxs, const ValueType* vals,
                         matrix::view::coo<ValueType, IndexType> coarse_coo)
 {
-    if (fine_nnz == 0 || coarse_coo.num_stored_elements == 0) {
-        return;
-    }
     auto vals_it = as_device_type(vals);
     // this const_cast is necessary as a workaround for CCCL bug
     // https://github.com/NVIDIA/cccl/issues/1527

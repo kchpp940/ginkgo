@@ -8,15 +8,12 @@
 
 #include <functional>
 #include <memory>
-#include <tuple>
 
 #include <ginkgo/core/base/abstract_factory.hpp>
 #include <ginkgo/core/base/composition.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
-#include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/base/utils.hpp>
-#include <ginkgo/core/matrix/csr.hpp>
 
 
 namespace gko {
@@ -122,10 +119,7 @@ protected:
         gko::dim<2> mg_size{prolong_op->get_size()[0],
                             restrict_op->get_size()[1]};
         GKO_ASSERT_EQUAL_DIMENSIONS(fine_op_->get_size(), mg_size);
-        GKO_ASSERT_EQUAL_DIMENSIONS(
-            (gko::dim<2>{prolong_op->get_size()[1],
-                         restrict_op->get_size()[0]}),
-            coarse_op->get_size());
+        // check mg_size is the same as fine_size
         this->set_composition(prolong_op, coarse_op, restrict_op);
     }
 
@@ -159,37 +153,6 @@ protected:
 private:
     std::shared_ptr<const LinOp> fine_op_;
 };
-
-
-/**
- * Creates an empty multigrid level with the given fine dimension.
- *
- * The prolongation matrix is (fine_dim x 0), the coarse matrix is (0 x 0),
- * and the restriction matrix is (0 x fine_dim). This helper is used when
- * coarsening produces no aggregates (e.g. empty system matrix or all
- * points filtered out).
- *
- * @tparam ValueType  precision of matrix elements
- * @tparam IndexType  precision of matrix indexes
- * @param exec  the executor on which to create the matrices
- * @param fine_dim  the fine-level dimension (number of rows)
- * @return  a tuple (prolong_op, coarse_op, restrict_op) of empty matrices
- */
-template <typename ValueType, typename IndexType>
-std::tuple<std::shared_ptr<LinOp>, std::shared_ptr<LinOp>,
-           std::shared_ptr<LinOp>>
-create_empty_multigrid_level(std::shared_ptr<const Executor> exec,
-                             size_type fine_dim)
-{
-    using csr_type = matrix::Csr<ValueType, IndexType>;
-    auto empty_prolong =
-        share(csr_type::create(exec, gko::dim<2>{fine_dim, 0}));
-    auto empty_coarse =
-        share(csr_type::create(exec, gko::dim<2>{0, 0}));
-    auto empty_restrict =
-        share(csr_type::create(exec, gko::dim<2>{0, fine_dim}));
-    return std::make_tuple(empty_prolong, empty_coarse, empty_restrict);
-}
 
 
 }  // namespace multigrid

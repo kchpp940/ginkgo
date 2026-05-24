@@ -23,6 +23,12 @@
 #include <ginkgo/core/stop/criterion.hpp>
 
 
+// Pull in the definition of build_mixed_refinement so that
+// Bicgstab::Factory::generate_impl can call it when mixed precision is
+// enabled via with_mixed_precision(...).
+#include <ginkgo/core/solver/mixed_refinement.hpp>
+
+
 namespace gko {
 /**
  * @brief The ginkgo Solve namespace.
@@ -75,9 +81,12 @@ public:
     class Factory;
     struct parameters_type
         : enable_preconditioned_iterative_solver_factory_parameters<
-              parameters_type, Factory> {};
+              parameters_type, Factory>,
+          enable_mixed_precision_parameters<parameters_type> {
+        GKO_MIXED_PRECISION_FACTORY_PARAMETER;
+    };
 
-    GKO_ENABLE_LIN_OP_FACTORY(Bicgstab, parameters, Factory);
+    GKO_ENABLE_MIXED_PRECISION_LIN_OP_FACTORY(Bicgstab, parameters, Factory);
     GKO_ENABLE_BUILD_METHOD(Factory);
 
     /**

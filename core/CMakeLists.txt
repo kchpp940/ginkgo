@@ -123,6 +123,7 @@ target_sources(
         solver/ir.cpp
         solver/lower_trs.cpp
         solver/minres.cpp
+        solver/mixed_refinement.cpp
         solver/multigrid.cpp
         solver/pipe_cg.cpp
         solver/upper_trs.cpp

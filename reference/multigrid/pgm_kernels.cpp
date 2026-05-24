@@ -75,10 +75,6 @@ void renumber(std::shared_ptr<const ReferenceExecutor> exec,
               array<IndexType>& agg, IndexType* num_agg)
 {
     const auto num = agg.get_size();
-    if (num == 0) {
-        *num_agg = 0;
-        return;
-    }
     array<IndexType> agg_map(exec, num + 1);
     auto agg_vals = agg.get_data();
     auto agg_map_vals = agg_map.get_data();
@@ -86,19 +82,11 @@ void renumber(std::shared_ptr<const ReferenceExecutor> exec,
         agg_map_vals[i] = 0;
     }
     for (size_type i = 0; i < num; i++) {
-        const auto leader = agg_vals[i];
-        if (leader >= 0 && leader < static_cast<IndexType>(num + 1)) {
-            agg_map_vals[leader] = 1;
-        }
+        agg_map_vals[agg_vals[i]] = 1;
     }
     components::prefix_sum_nonnegative(exec, agg_map_vals, num + 1);
     for (size_type i = 0; i < num; i++) {
-        const auto leader = agg_vals[i];
-        if (leader >= 0 && leader < static_cast<IndexType>(num + 1)) {
-            agg_vals[i] = agg_map_vals[leader];
-        } else {
-            agg_vals[i] = 0;
-        }
+        agg_vals[i] = agg_map_vals[agg_vals[i]];
     }
     *num_agg = agg_map_vals[num];
 }
@@ -282,9 +270,6 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
                         const IndexType* col_idxs, const ValueType* vals,
                         matrix::view::coo<ValueType, IndexType> coarse_coo)
 {
-    if (fine_nnz == 0 || coarse_coo.num_stored_elements == 0) {
-        return;
-    }
     auto coarse_row = coarse_coo.row_idxs;
     auto coarse_col = coarse_coo.col_idxs;
     auto coarse_val = coarse_coo.values;

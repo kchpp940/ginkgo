@@ -45,6 +45,10 @@ void renumber(std::shared_ptr<const DefaultExecutor> exec,
 {
     const auto num = agg.get_size();
 
+    // Without this check, a deadlock appeared when using MPICH 4.2.3.
+    // A process that had an empty agg stopped somewhere in this function,
+    // without throwing an exception or anything similar.
+    // (To be specific, it was shown as a zombie process using ps.)
     if (num == 0) {
         *num_agg = 0;
         return;
@@ -54,11 +58,13 @@ void renumber(std::shared_ptr<const DefaultExecutor> exec,
     run_kernel(
         exec,
         [] GKO_KERNEL(auto tidx, auto agg, auto agg_map) {
-            agg_map[tidx] =
-                (agg[tidx] >= 0 && agg[tidx] == tidx) ? 1 : 0;
+            // agg_vals[i] == i always holds in the aggregated group whose
+            // identifier is
+            // i because we use the index of element as the aggregated group
+            // identifier.
+            agg_map[tidx] = (agg[tidx] == tidx);
         },
         num, agg.get_const_data(), agg_map.get_data());
-    agg_map.get_data()[num] = 0;
 
     components::prefix_sum_nonnegative(exec, agg_map.get_data(),
                                        agg_map.get_size());
@@ -66,12 +72,7 @@ void renumber(std::shared_ptr<const DefaultExecutor> exec,
     run_kernel(
         exec,
         [] GKO_KERNEL(auto tidx, auto map, auto agg) {
-            const auto leader = agg[tidx];
-            if (leader >= 0) {
-                agg[tidx] = map[leader];
-            } else {
-                agg[tidx] = 0;
-            }
+            agg[tidx] = map[agg[tidx]];
         },
         num, agg_map.get_const_data(), agg.get_data());
     *num_agg = get_element(agg_map, num);
