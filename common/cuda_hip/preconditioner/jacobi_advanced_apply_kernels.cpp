@@ -7,6 +7,7 @@
 #include "core/matrix/dense_kernels.hpp"
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
+#include "core/base/kernel_instantiation.hpp"
 // generated header
 #include "common/cuda_hip/preconditioner/jacobi_common.hpp"
 
@@ -66,7 +67,7 @@ void apply(std::shared_ptr<const DefaultExecutor> exec, size_type num_blocks,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_JACOBI_APPLY_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_JACOBI_APPLY_KERNEL);
 
 
 }  // namespace jacobi

@@ -16,6 +16,7 @@
 #include "core/solver/solver_base.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 #include "core/solver/update_residual.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -24,7 +25,7 @@ namespace ir {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, ir::initialize);
+GKO_REGISTER_OP(ir, initialize);
 
 
 }  // anonymous namespace

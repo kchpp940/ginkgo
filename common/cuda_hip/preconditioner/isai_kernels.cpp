@@ -20,6 +20,7 @@
 #include "common/cuda_hip/components/warp_blas.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -462,8 +463,7 @@ void generate_tri_inverse(std::shared_ptr<const DefaultExecutor> exec,
                           const matrix::Csr<ValueType, IndexType>* input,
                           matrix::Csr<ValueType, IndexType>* inverse,
                           IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs,
-                          bool lower,
-                          array<int>& status)
+                          bool lower)
 {
     const auto num_rows = input->get_size()[0];
 
@@ -492,35 +492,9 @@ void generate_tri_inverse(std::shared_ptr<const DefaultExecutor> exec,
     }
     components::prefix_sum_nonnegative(exec, excess_rhs_ptrs, num_rows + 1);
     components::prefix_sum_nonnegative(exec, excess_nz_ptrs, num_rows + 1);
-    // check inverse diagonal for issues
-    auto status_ptr = status.get_data();
-    *status_ptr = 0;  // success
-    const auto i_row_ptrs = inverse->get_const_row_ptrs();
-    const auto i_col_idxs = inverse->get_const_col_idxs();
-    const auto i_vals = as_device_type(inverse->get_const_values());
-    for (size_type row = 0; row < num_rows; ++row) {
-        const auto begin = i_row_ptrs[row];
-        const auto end = i_row_ptrs[row + 1];
-        for (auto nz = begin; nz < end; ++nz) {
-            IndexType col{};
-            ValueType val{};
-            exec->get_master()->copy_from(exec, 1, i_col_idxs + nz, &col);
-            if (col == row) {
-                exec->get_master()->copy_from(exec, 1, i_vals + nz, &val);
-                if (is_zero(val)) {
-                    *status_ptr = 1;  // zero_pivot
-                    return;
-                }
-                if (!is_finite(val) && *status_ptr == 0) {
-                    *status_ptr = 2;  // overflow
-                }
-                break;
-            }
-        }
-    }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_GENERATE_TRI_INVERSE_KERNEL);
 
 
@@ -529,8 +503,7 @@ void generate_general_inverse(std::shared_ptr<const DefaultExecutor> exec,
                               const matrix::Csr<ValueType, IndexType>* input,
                               matrix::Csr<ValueType, IndexType>* inverse,
                               IndexType* excess_rhs_ptrs,
-                              IndexType* excess_nz_ptrs, bool spd,
-                              array<int>& status)
+                              IndexType* excess_nz_ptrs, bool spd)
 {
     const auto num_rows = input->get_size()[0];
 
@@ -548,35 +521,9 @@ void generate_general_inverse(std::shared_ptr<const DefaultExecutor> exec,
     }
     components::prefix_sum_nonnegative(exec, excess_rhs_ptrs, num_rows + 1);
     components::prefix_sum_nonnegative(exec, excess_nz_ptrs, num_rows + 1);
-    // check inverse diagonal for issues
-    auto status_ptr = status.get_data();
-    *status_ptr = 0;  // success
-    const auto i_row_ptrs = inverse->get_const_row_ptrs();
-    const auto i_col_idxs = inverse->get_const_col_idxs();
-    const auto i_vals = as_device_type(inverse->get_const_values());
-    for (size_type row = 0; row < num_rows; ++row) {
-        const auto begin = i_row_ptrs[row];
-        const auto end = i_row_ptrs[row + 1];
-        for (auto nz = begin; nz < end; ++nz) {
-            IndexType col{};
-            ValueType val{};
-            exec->get_master()->copy_from(exec, 1, i_col_idxs + nz, &col);
-            if (col == row) {
-                exec->get_master()->copy_from(exec, 1, i_vals + nz, &val);
-                if (is_zero(val)) {
-                    *status_ptr = 1;  // zero_pivot
-                    return;
-                }
-                if (!is_finite(val) && *status_ptr == 0) {
-                    *status_ptr = 2;  // overflow
-                }
-                break;
-            }
-        }
-    }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_GENERATE_GENERAL_INVERSE_KERNEL);
 
 
@@ -608,7 +555,7 @@ void generate_excess_system(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_GENERATE_EXCESS_SYSTEM_KERNEL);
 
 
@@ -628,7 +575,7 @@ void scale_excess_solution(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_SCALE_EXCESS_SOLUTION_KERNEL);
 
 
@@ -653,7 +600,7 @@ void scatter_excess_solution(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_SCATTER_EXCESS_SOLUTION_KERNEL);
 
 

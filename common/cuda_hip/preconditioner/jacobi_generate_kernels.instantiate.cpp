@@ -18,6 +18,7 @@
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
+#include "core/base/kernel_instantiation.hpp"
 // generated header
 #include "common/cuda_hip/preconditioner/jacobi_common.hpp"
 
@@ -268,7 +269,7 @@ void generate(syn::value_list<int, max_block_size>,
         remove_complex<ValueType>*, precision_reduction*, const IndexType*,  \
         size_type)
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     DECLARE_JACOBI_GENERATE_INSTANTIATION);
 
 

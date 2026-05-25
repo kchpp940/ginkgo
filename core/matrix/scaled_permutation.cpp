@@ -9,6 +9,7 @@
 #include <ginkgo/core/base/precision_dispatch.hpp>
 
 #include "core/matrix/scaled_permutation_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -17,8 +18,8 @@ namespace scaled_permutation {
 namespace {
 
 
-GKO_REGISTER_OPERATION(invert, scaled_permutation::invert);
-GKO_REGISTER_OPERATION(compose, scaled_permutation::compose);
+GKO_REGISTER_OP(scaled_permutation, invert);
+GKO_REGISTER_OP(scaled_permutation, compose);
 
 
 }  // namespace

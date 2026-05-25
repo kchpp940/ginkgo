@@ -9,6 +9,7 @@
 
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/components/fill_array_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/onedpl.hpp"
 #include "dpcpp/components/atomic.dp.hpp"
 
@@ -127,7 +128,7 @@ void build_starting_indices(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_PARTITION_BUILD_STARTING_INDICES);
 
 

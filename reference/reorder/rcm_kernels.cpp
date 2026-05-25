@@ -21,6 +21,7 @@
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/base/allocator.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -250,7 +251,7 @@ void compute_permutation(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_RCM_COMPUTE_PERMUTATION_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_RCM_COMPUTE_PERMUTATION_KERNEL);
 
 
 }  // namespace rcm

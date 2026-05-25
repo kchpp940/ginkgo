@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/factorization/ilu_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/array.hpp>
 
@@ -18,8 +19,7 @@ namespace ilu_factorization {
 
 template <typename ValueType, typename IndexType>
 void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
-                   matrix::Csr<ValueType, IndexType>* m,
-                   array<int>& status)
+                   matrix::Csr<ValueType, IndexType>* m)
 {
     const auto id = exec->get_device_id();
     auto handle = exec->get_sparselib_handle();
@@ -53,14 +53,9 @@ void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
 
     sparselib::destroy_ilu0_info(info);
     sparselib::destroy(desc);
-
-    // cuSPARSE is a black box and does not explicitly report singular matrices,
-    // but its call returns a status; we mark success here and let the caller
-    // inspect the resulting U-factor if needed.
-    *status.get_data() = 0;
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ILU_SPARSELIB_ILU_KERNEL);
 
 

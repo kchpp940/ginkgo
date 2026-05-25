@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/components/prefix_sum_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <limits>
 
@@ -70,7 +71,7 @@ void prefix_sum_nonnegative(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PREFIX_SUM_NONNEGATIVE_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PREFIX_SUM_NONNEGATIVE_KERNEL);
 
 // instantiate for size_type as well, as this is used in the Sellp format
 template void prefix_sum_nonnegative<size_type>(

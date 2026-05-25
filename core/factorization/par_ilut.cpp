@@ -25,6 +25,7 @@
 #include "core/matrix/coo_builder.hpp"
 #include "core/matrix/csr_builder.hpp"
 #include "core/matrix/csr_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace factorization {
@@ -32,23 +33,18 @@ namespace par_ilut_factorization {
 namespace {
 
 
-GKO_REGISTER_OPERATION(threshold_select,
-                       par_ilut_factorization::threshold_select);
-GKO_REGISTER_OPERATION(threshold_filter,
-                       par_ilut_factorization::threshold_filter);
-GKO_REGISTER_OPERATION(threshold_filter_approx,
-                       par_ilut_factorization::threshold_filter_approx);
-GKO_REGISTER_OPERATION(add_candidates, par_ilut_factorization::add_candidates);
-GKO_REGISTER_OPERATION(compute_l_u_factors,
-                       par_ilut_factorization::compute_l_u_factors);
+GKO_REGISTER_OP(par_ilut_factorization, threshold_select);
+GKO_REGISTER_OP(par_ilut_factorization, threshold_filter);
+GKO_REGISTER_OP(par_ilut_factorization, threshold_filter_approx);
+GKO_REGISTER_OP(par_ilut_factorization, add_candidates);
+GKO_REGISTER_OP(par_ilut_factorization, compute_l_u_factors);
 
-GKO_REGISTER_OPERATION(initialize_row_ptrs_l_u,
-                       factorization::initialize_row_ptrs_l_u);
-GKO_REGISTER_OPERATION(initialize_l_u, factorization::initialize_l_u);
+GKO_REGISTER_OP(factorization, initialize_row_ptrs_l_u);
+GKO_REGISTER_OP(factorization, initialize_l_u);
 
 GKO_REGISTER_OPERATION(csr_transpose, csr::transpose);
-GKO_REGISTER_OPERATION(convert_ptrs_to_idxs, components::convert_ptrs_to_idxs);
-GKO_REGISTER_OPERATION(spgemm, csr::spgemm);
+GKO_REGISTER_OP(components, convert_ptrs_to_idxs);
+GKO_REGISTER_OP(csr, spgemm);
 
 
 }  // namespace

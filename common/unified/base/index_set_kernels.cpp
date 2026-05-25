@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/base/index_set_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/math.hpp>
 
@@ -34,7 +35,7 @@ void compute_validity(std::shared_ptr<const DefaultExecutor> exec,
         local_indices.get_size(), local_indices, validity_array);
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_INDEX_SET_COMPUTE_VALIDITY_KERNEL);
 
 

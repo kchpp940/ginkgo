@@ -18,15 +18,16 @@
 #include "core/distributed/helpers.hpp"
 #include "core/solver/fcg_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
+#include "core/base/kernel_declaration.hpp"
 namespace gko {
 namespace solver {
 namespace fcg {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, fcg::initialize);
-GKO_REGISTER_OPERATION(step_1, fcg::step_1);
-GKO_REGISTER_OPERATION(step_2, fcg::step_2);
+GKO_REGISTER_OP(fcg, initialize);
+GKO_REGISTER_OP(fcg, step_1);
+GKO_REGISTER_OP(fcg, step_2);
 
 
 }  // anonymous namespace

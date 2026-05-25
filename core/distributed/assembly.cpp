@@ -9,6 +9,7 @@
 
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/distributed/assembly_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -18,9 +19,8 @@ namespace assembly {
 namespace {
 
 
-GKO_REGISTER_OPERATION(count_non_owning_entries,
-                       assembly::count_non_owning_entries);
-GKO_REGISTER_OPERATION(fill_send_buffers, assembly::fill_send_buffers);
+GKO_REGISTER_OP(assembly, count_non_owning_entries);
+GKO_REGISTER_OP(assembly, fill_send_buffers);
 
 
 }  // namespace

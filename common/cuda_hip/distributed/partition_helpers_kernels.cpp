@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/distributed/partition_helpers_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <thrust/device_ptr.h>
 #include <thrust/execution_policy.h>
@@ -38,7 +39,7 @@ void sort_by_range_start(
                                start_it + num_ranges, zip_it);
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_PARTITION_HELPERS_SORT_BY_RANGE_START);
 
 

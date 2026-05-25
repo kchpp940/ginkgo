@@ -8,6 +8,7 @@
 
 #include "core/base/allocator.hpp"
 #include "core/base/segmented_array.hpp"
+#include "core/base/kernel_instantiation.hpp"
 #include "reference/distributed/partition_helpers.hpp"
 
 
@@ -98,7 +99,7 @@ void build_mapping(
                  remote_sizes.get_data(), [](const auto s) { return s > 0; });
 }
 
-GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_INDEX_MAP_BUILD_MAPPING);
 
 
@@ -195,7 +196,7 @@ void map_to_local(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_INDEX_MAP_MAP_TO_LOCAL);
 
 
@@ -258,7 +259,7 @@ void map_to_global(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_INDEX_MAP_MAP_TO_GLOBAL);
 
 

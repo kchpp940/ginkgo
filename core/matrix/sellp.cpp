@@ -20,6 +20,7 @@
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/sellp_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -28,22 +29,19 @@ namespace sellp {
 namespace {
 
 
-GKO_REGISTER_OPERATION(spmv, sellp::spmv);
-GKO_REGISTER_OPERATION(advanced_spmv, sellp::advanced_spmv);
-GKO_REGISTER_OPERATION(convert_idxs_to_ptrs, components::convert_idxs_to_ptrs);
-GKO_REGISTER_OPERATION(prefix_sum_nonnegative,
-                       components::prefix_sum_nonnegative);
-GKO_REGISTER_OPERATION(compute_slice_sets, sellp::compute_slice_sets);
-GKO_REGISTER_OPERATION(fill_in_matrix_data, sellp::fill_in_matrix_data);
-GKO_REGISTER_OPERATION(fill_in_dense, sellp::fill_in_dense);
-GKO_REGISTER_OPERATION(convert_to_csr, sellp::convert_to_csr);
-GKO_REGISTER_OPERATION(count_nonzeros_per_row, sellp::count_nonzeros_per_row);
-GKO_REGISTER_OPERATION(extract_diagonal, sellp::extract_diagonal);
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(inplace_absolute_array,
-                       components::inplace_absolute_array);
-GKO_REGISTER_OPERATION(outplace_absolute_array,
-                       components::outplace_absolute_array);
+GKO_REGISTER_OP(sellp, spmv);
+GKO_REGISTER_OP(sellp, advanced_spmv);
+GKO_REGISTER_OP(components, convert_idxs_to_ptrs);
+GKO_REGISTER_OP(components, prefix_sum_nonnegative);
+GKO_REGISTER_OP(sellp, compute_slice_sets);
+GKO_REGISTER_OP(sellp, fill_in_matrix_data);
+GKO_REGISTER_OP(sellp, fill_in_dense);
+GKO_REGISTER_OP(sellp, convert_to_csr);
+GKO_REGISTER_OP(sellp, count_nonzeros_per_row);
+GKO_REGISTER_OP(sellp, extract_diagonal);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(components, inplace_absolute_array);
+GKO_REGISTER_OP(components, outplace_absolute_array);
 
 
 }  // anonymous namespace

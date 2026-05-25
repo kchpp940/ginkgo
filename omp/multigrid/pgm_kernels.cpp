@@ -13,6 +13,7 @@
 #include <ginkgo/core/base/math.hpp>
 
 #include "core/base/iterator_factory.hpp"
+#include "core/base/kernel_instantiation.hpp"
 #include "omp/components/atomic.hpp"
 
 
@@ -48,7 +49,7 @@ void match_edge(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MATCH_EDGE_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MATCH_EDGE_KERNEL);
 
 
 template <typename IndexType>
@@ -59,7 +60,7 @@ void sort_agg(std::shared_ptr<const DefaultExecutor> exec, IndexType num,
     std::sort(it, it + num);
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_SORT_AGG_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_SORT_AGG_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -95,7 +96,7 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
     coarse_val[coarse_idxs] = temp_val;
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_PGM_COMPUTE_COARSE_COO);
 
 

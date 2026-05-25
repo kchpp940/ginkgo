@@ -17,6 +17,7 @@
 #include "core/base/allocator.hpp"
 #include "core/base/extended_float.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
+#include "core/base/kernel_instantiation.hpp"
 #include "reference/components/matrix_operations.hpp"
 
 
@@ -116,7 +117,7 @@ void find_blocks(std::shared_ptr<const DefaultExecutor> exec,
                                             block_pointers.get_data());
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_FIND_BLOCKS_KERNEL);
 
 
@@ -319,15 +320,12 @@ void generate(std::shared_ptr<const DefaultExecutor> exec,
                   storage_scheme,
               array<remove_complex<ValueType>>& conditioning,
               array<precision_reduction>& block_precisions,
-              const array<IndexType>& block_pointers, array<ValueType>& blocks,
-              array<int>& status)
+              const array<IndexType>& block_pointers, array<ValueType>& blocks)
 {
     const auto ptrs = block_pointers.get_const_data();
     const auto prec = block_precisions.get_data();
     const auto group_size = storage_scheme.get_group_size();
     const auto cond = conditioning.get_data();
-    auto status_ptr = status.get_data();
-    *status_ptr = 0;  // success
     for (size_type g = 0; g < num_blocks; g += group_size) {
         vector<array<ValueType>> block(group_size, {}, exec);
         vector<array<IndexType>> perm(group_size, {}, exec);
@@ -349,12 +347,8 @@ void generate(std::shared_ptr<const DefaultExecutor> exec,
                     compute_inf_norm(block_size, block_size,
                                      block[b].get_const_data(), block_size);
             }
-            auto success = invert_block(
-                block_size, perm[b].get_data(), block[b].get_data(),
-                block_size);
-            if (!success && *status_ptr == 0) {
-                *status_ptr = 1;  // zero_pivot or singular_block
-            }
+            invert_block(block_size, perm[b].get_data(), block[b].get_data(),
+                         block_size);
             if (cond) {
                 cond[g + b] *=
                     compute_inf_norm(block_size, block_size,
@@ -413,7 +407,7 @@ void generate(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_GENERATE_KERNEL);
 
 
@@ -501,7 +495,7 @@ void apply(std::shared_ptr<const DefaultExecutor> exec, size_type num_blocks,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_JACOBI_APPLY_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_JACOBI_APPLY_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -533,7 +527,7 @@ void simple_apply(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_SIMPLE_APPLY_KERNEL);
 
 
@@ -553,7 +547,7 @@ void scalar_apply(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_SCALAR_APPLY_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_SCALAR_APPLY_KERNEL);
 
 
 template <typename ValueType>
@@ -569,7 +563,7 @@ void simple_scalar_apply(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
     GKO_DECLARE_JACOBI_SIMPLE_SCALAR_APPLY_KERNEL);
 
 
@@ -582,7 +576,7 @@ void scalar_conj(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_SCALAR_CONJ_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_SCALAR_CONJ_KERNEL);
 
 
 template <typename ValueType>
@@ -597,7 +591,7 @@ void invert_diagonal(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_INVERT_DIAGONAL_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_INVERT_DIAGONAL_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -632,7 +626,7 @@ void transpose_jacobi(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_TRANSPOSE_KERNEL);
 
 
@@ -668,7 +662,7 @@ void conj_transpose_jacobi(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_CONJ_TRANSPOSE_KERNEL);
 
 
@@ -688,7 +682,7 @@ void scalar_convert_to_dense(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
     GKO_DECLARE_JACOBI_SCALAR_CONVERT_TO_DENSE_KERNEL);
 
 
@@ -726,7 +720,7 @@ void convert_to_dense(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_CONVERT_TO_DENSE_KERNEL);
 
 
@@ -751,7 +745,7 @@ void scalar_l1(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_SCALAR_L1_KERNEL);
 
 
@@ -785,7 +779,7 @@ void block_l1(std::shared_ptr<const DefaultExecutor> exec, size_type num_blocks,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_BLOCK_L1_KERNEL);
 
 

@@ -16,6 +16,7 @@
 #include "core/base/device_matrix_data_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/matrix/sparsity_csr_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -24,19 +25,15 @@ namespace sparsity_csr {
 namespace {
 
 
-GKO_REGISTER_OPERATION(spmv, sparsity_csr::spmv);
-GKO_REGISTER_OPERATION(advanced_spmv, sparsity_csr::advanced_spmv);
-GKO_REGISTER_OPERATION(transpose, sparsity_csr::transpose);
-GKO_REGISTER_OPERATION(diagonal_element_prefix_sum,
-                       sparsity_csr::diagonal_element_prefix_sum);
-GKO_REGISTER_OPERATION(convert_idxs_to_ptrs, components::convert_idxs_to_ptrs);
-GKO_REGISTER_OPERATION(fill_in_dense, sparsity_csr::fill_in_dense);
-GKO_REGISTER_OPERATION(remove_diagonal_elements,
-                       sparsity_csr::remove_diagonal_elements);
-GKO_REGISTER_OPERATION(sort_by_column_index,
-                       sparsity_csr::sort_by_column_index);
-GKO_REGISTER_OPERATION(is_sorted_by_column_index,
-                       sparsity_csr::is_sorted_by_column_index);
+GKO_REGISTER_OP(sparsity_csr, spmv);
+GKO_REGISTER_OP(sparsity_csr, advanced_spmv);
+GKO_REGISTER_OP(sparsity_csr, transpose);
+GKO_REGISTER_OP(sparsity_csr, diagonal_element_prefix_sum);
+GKO_REGISTER_OP(components, convert_idxs_to_ptrs);
+GKO_REGISTER_OP(sparsity_csr, fill_in_dense);
+GKO_REGISTER_OP(sparsity_csr, remove_diagonal_elements);
+GKO_REGISTER_OP(sparsity_csr, sort_by_column_index);
+GKO_REGISTER_OP(sparsity_csr, is_sorted_by_column_index);
 
 
 }  // anonymous namespace
@@ -274,19 +271,19 @@ void SparsityCsr<ValueType, IndexType>::read(const mat_data& data)
 template <typename ValueType, typename IndexType>
 void SparsityCsr<ValueType, IndexType>::write(mat_data& data) const
 {
-    auto tmp = make_temporary_clone(this->get_executor()->get_master(), this);
+    GKO_WITH_MASTER_CLONE(this, tmp, {
+        data = {tmp->get_size(), {}};
 
-    data = {tmp->get_size(), {}};
-
-    const auto val = tmp->value_.get_const_data()[0];
-    for (size_type row = 0; row < tmp->get_size()[0]; ++row) {
-        const auto start = tmp->row_ptrs_.get_const_data()[row];
-        const auto end = tmp->row_ptrs_.get_const_data()[row + 1];
-        for (auto i = start; i < end; ++i) {
-            const auto col = tmp->col_idxs_.get_const_data()[i];
-            data.nonzeros.emplace_back(row, col, val);
+        const auto val = tmp->value_.get_const_data()[0];
+        for (size_type row = 0; row < tmp->get_size()[0]; ++row) {
+            const auto start = tmp->row_ptrs_.get_const_data()[row];
+            const auto end = tmp->row_ptrs_.get_const_data()[row + 1];
+            for (auto i = start; i < end; ++i) {
+                const auto col = tmp->col_idxs_.get_const_data()[i];
+                data.nonzeros.emplace_back(row, col, val);
+            }
         }
-    }
+    });
 }
 
 

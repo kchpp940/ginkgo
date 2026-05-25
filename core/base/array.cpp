@@ -12,6 +12,7 @@
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/precision_conversion_kernels.hpp"
 #include "core/components/reduce_array_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -30,8 +31,8 @@ namespace array_kernels {
 namespace {
 
 
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(reduce_add_array, components::reduce_add_array);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(components, reduce_add_array);
 
 
 }  // anonymous namespace

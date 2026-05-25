@@ -9,6 +9,7 @@
 #include <ginkgo/core/base/math.hpp>
 
 #include "core/base/allocator.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -24,15 +25,12 @@ namespace ilu_factorization {
 
 template <typename ValueType, typename IndexType>
 void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
-                   matrix::Csr<ValueType, IndexType>* m,
-                   array<int>& status)
+                   matrix::Csr<ValueType, IndexType>* m)
 {
     vector<IndexType> diagonals{m->get_size()[0], -1, exec};
     const auto row_ptrs = m->get_const_row_ptrs();
     const auto col_idxs = m->get_const_col_idxs();
     const auto values = m->get_values();
-    auto status_ptr = status.get_data();
-    *status_ptr = 0;  // success
     for (IndexType row = 0; row < static_cast<IndexType>(m->get_size()[0]);
          row++) {
         const auto begin = row_ptrs[row];
@@ -66,27 +64,9 @@ void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
             }
         }
     }
-    // check diagonal for issues
-    for (IndexType row = 0; row < static_cast<IndexType>(m->get_size()[0]);
-         row++) {
-        const auto begin = row_ptrs[row];
-        const auto end = row_ptrs[row + 1];
-        for (auto nz = begin; nz < end; nz++) {
-            if (col_idxs[nz] == row) {
-                if (is_zero(values[nz])) {
-                    *status_ptr = 1;  // zero_pivot
-                    return;
-                }
-                if (!is_finite(values[nz]) && *status_ptr == 0) {
-                    *status_ptr = 2;  // overflow
-                }
-                break;
-            }
-        }
-    }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ILU_SPARSELIB_ILU_KERNEL);
 
 

@@ -21,15 +21,16 @@
 #include "core/distributed/helpers.hpp"
 #include "core/solver/gcr_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
+#include "core/base/kernel_declaration.hpp"
 namespace gko {
 namespace solver {
 namespace gcr {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, gcr::initialize);
-GKO_REGISTER_OPERATION(restart, gcr::restart);
-GKO_REGISTER_OPERATION(step_1, gcr::step_1);
+GKO_REGISTER_OP(gcr, initialize);
+GKO_REGISTER_OP(gcr, restart);
+GKO_REGISTER_OP(gcr, step_1);
 
 
 }  // anonymous namespace

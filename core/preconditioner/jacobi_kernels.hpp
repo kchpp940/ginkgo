@@ -32,8 +32,7 @@ namespace kernels {
             storage_scheme,                                                \
         array<remove_complex<ValueType>>& conditioning,                    \
         array<precision_reduction>& block_precisions,                      \
-        const array<IndexType>& block_pointers, array<ValueType>& blocks,  \
-        array<int>& status)
+        const array<IndexType>& block_pointers, array<ValueType>& blocks)
 
 #define GKO_DECLARE_JACOBI_SCALAR_CONJ_KERNEL(ValueType)          \
     void scalar_conj(std::shared_ptr<const DefaultExecutor> exec, \

@@ -8,6 +8,7 @@
 #include "core/matrix/csr_kernels.hpp"
 #include "core/preconditioner/batch_jacobi_kernels.hpp"
 #include "core/preconditioner/jacobi_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -16,14 +17,11 @@ namespace preconditioner {
 namespace jacobi {
 
 
-GKO_REGISTER_OPERATION(find_blocks, jacobi::find_blocks);
-GKO_REGISTER_OPERATION(extract_common_blocks_pattern,
-                       batch_jacobi::extract_common_blocks_pattern);
-GKO_REGISTER_OPERATION(compute_block_jacobi,
-                       batch_jacobi::compute_block_jacobi);
-GKO_REGISTER_OPERATION(find_row_block_map, batch_jacobi::find_row_block_map);
-GKO_REGISTER_OPERATION(compute_cumulative_block_storage,
-                       batch_jacobi::compute_cumulative_block_storage);
+GKO_REGISTER_OP(jacobi, find_blocks);
+GKO_REGISTER_OP(batch_jacobi, extract_common_blocks_pattern);
+GKO_REGISTER_OP(batch_jacobi, compute_block_jacobi);
+GKO_REGISTER_OP(batch_jacobi, find_row_block_map);
+GKO_REGISTER_OP(batch_jacobi, compute_cumulative_block_storage);
 
 
 }  // namespace jacobi

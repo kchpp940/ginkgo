@@ -22,6 +22,7 @@
 #include "core/components/fill_array_kernels.hpp"
 #include "core/matrix/csr_kernels.hpp"
 #include "core/reorder/mc64.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -478,7 +479,7 @@ GKO_REGISTER_HOST_OPERATION(initialize_weights, mc64::initialize_weights);
 GKO_REGISTER_HOST_OPERATION(initial_matching, mc64::initial_matching);
 GKO_REGISTER_HOST_OPERATION(augment_matching, mc64::augment_matching);
 GKO_REGISTER_HOST_OPERATION(compute_scaling, mc64::compute_scaling);
-GKO_REGISTER_OPERATION(fill_seq_array, components::fill_seq_array);
+GKO_REGISTER_OP(components, fill_seq_array);
 
 
 }  // namespace

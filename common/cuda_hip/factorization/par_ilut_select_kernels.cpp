@@ -21,6 +21,7 @@
 #include "common/cuda_hip/factorization/par_ilut_select_common.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/factorization/par_ilut_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -156,7 +157,7 @@ void threshold_select(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_PAR_ILUT_THRESHOLD_SELECT_KERNEL);
 
 

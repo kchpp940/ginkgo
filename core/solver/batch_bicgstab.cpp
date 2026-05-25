@@ -16,6 +16,7 @@
 #include "core/base/batch_multi_vector_kernels.hpp"
 #include "core/base/dispatch_helper.hpp"
 #include "core/solver/batch_bicgstab_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -24,7 +25,7 @@ namespace solver {
 namespace bicgstab {
 
 
-GKO_REGISTER_OPERATION(apply, batch_bicgstab::apply);
+GKO_REGISTER_OP(batch_bicgstab, apply);
 
 
 }  // namespace bicgstab

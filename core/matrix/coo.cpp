@@ -21,6 +21,7 @@
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/matrix/coo_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -29,21 +30,19 @@ namespace coo {
 namespace {
 
 
-GKO_REGISTER_OPERATION(spmv, coo::spmv);
-GKO_REGISTER_OPERATION(advanced_spmv, coo::advanced_spmv);
-GKO_REGISTER_OPERATION(spmv2, coo::spmv2);
-GKO_REGISTER_OPERATION(advanced_spmv2, coo::advanced_spmv2);
-GKO_REGISTER_OPERATION(convert_idxs_to_ptrs, components::convert_idxs_to_ptrs);
-GKO_REGISTER_OPERATION(fill_in_dense, coo::fill_in_dense);
-GKO_REGISTER_OPERATION(extract_diagonal, coo::extract_diagonal);
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(inplace_absolute_array,
-                       components::inplace_absolute_array);
-GKO_REGISTER_OPERATION(outplace_absolute_array,
-                       components::outplace_absolute_array);
-GKO_REGISTER_OPERATION(aos_to_soa, components::aos_to_soa);
-GKO_REGISTER_OPERATION(sort_row_major, components::sort_row_major);
-GKO_REGISTER_OPERATION(conj_array, coo::conj_array);
+GKO_REGISTER_OP(coo, spmv);
+GKO_REGISTER_OP(coo, advanced_spmv);
+GKO_REGISTER_OP(coo, spmv2);
+GKO_REGISTER_OP(coo, advanced_spmv2);
+GKO_REGISTER_OP(components, convert_idxs_to_ptrs);
+GKO_REGISTER_OP(coo, fill_in_dense);
+GKO_REGISTER_OP(coo, extract_diagonal);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(components, inplace_absolute_array);
+GKO_REGISTER_OP(components, outplace_absolute_array);
+GKO_REGISTER_OP(components, aos_to_soa);
+GKO_REGISTER_OP(components, sort_row_major);
+GKO_REGISTER_OP(coo, conj_array);
 
 
 }  // anonymous namespace

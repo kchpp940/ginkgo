@@ -10,6 +10,7 @@
 
 #include "core/base/array_access.hpp"
 #include "core/factorization/factorization_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -18,12 +19,10 @@ namespace factorization {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize_row_ptrs_l_u,
-                       factorization::initialize_row_ptrs_l_u);
-GKO_REGISTER_OPERATION(initialize_l_u, factorization::initialize_l_u);
-GKO_REGISTER_OPERATION(initialize_row_ptrs_l,
-                       factorization::initialize_row_ptrs_l);
-GKO_REGISTER_OPERATION(initialize_l, factorization::initialize_l);
+GKO_REGISTER_OP(factorization, initialize_row_ptrs_l_u);
+GKO_REGISTER_OP(factorization, initialize_l_u);
+GKO_REGISTER_OP(factorization, initialize_row_ptrs_l);
+GKO_REGISTER_OP(factorization, initialize_l);
 
 
 }  // namespace

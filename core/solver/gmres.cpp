@@ -24,6 +24,7 @@
 #include "core/solver/common_gmres_kernels.hpp"
 #include "core/solver/gmres_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -32,12 +33,12 @@ namespace gmres {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, common_gmres::initialize);
-GKO_REGISTER_OPERATION(restart, gmres::restart);
-GKO_REGISTER_OPERATION(hessenberg_qr, common_gmres::hessenberg_qr);
-GKO_REGISTER_OPERATION(solve_krylov, common_gmres::solve_krylov);
-GKO_REGISTER_OPERATION(multi_axpy, gmres::multi_axpy);
-GKO_REGISTER_OPERATION(multi_dot, gmres::multi_dot);
+GKO_REGISTER_OP(common_gmres, initialize);
+GKO_REGISTER_OP(gmres, restart);
+GKO_REGISTER_OP(common_gmres, hessenberg_qr);
+GKO_REGISTER_OP(common_gmres, solve_krylov);
+GKO_REGISTER_OP(gmres, multi_axpy);
+GKO_REGISTER_OP(gmres, multi_dot);
 
 
 }  // anonymous namespace

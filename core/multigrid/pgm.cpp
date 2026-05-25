@@ -33,6 +33,7 @@
 #include "core/distributed/index_map_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
 #include "core/multigrid/pgm_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -41,21 +42,21 @@ namespace pgm {
 namespace {
 
 
-GKO_REGISTER_OPERATION(match_edge, pgm::match_edge);
-GKO_REGISTER_OPERATION(count_unagg, pgm::count_unagg);
-GKO_REGISTER_OPERATION(renumber, pgm::renumber);
-GKO_REGISTER_OPERATION(find_strongest_neighbor, pgm::find_strongest_neighbor);
-GKO_REGISTER_OPERATION(assign_to_exist_agg, pgm::assign_to_exist_agg);
-GKO_REGISTER_OPERATION(sort_agg, pgm::sort_agg);
-GKO_REGISTER_OPERATION(map_row, pgm::map_row);
-GKO_REGISTER_OPERATION(map_col, pgm::map_col);
-GKO_REGISTER_OPERATION(sort_row_major, components::sort_row_major);
-GKO_REGISTER_OPERATION(count_unrepeated_nnz, pgm::count_unrepeated_nnz);
-GKO_REGISTER_OPERATION(compute_coarse_coo, pgm::compute_coarse_coo);
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(fill_seq_array, components::fill_seq_array);
-GKO_REGISTER_OPERATION(convert_idxs_to_ptrs, components::convert_idxs_to_ptrs);
-GKO_REGISTER_OPERATION(gather_index, pgm::gather_index);
+GKO_REGISTER_OP(pgm, match_edge);
+GKO_REGISTER_OP(pgm, count_unagg);
+GKO_REGISTER_OP(pgm, renumber);
+GKO_REGISTER_OP(pgm, find_strongest_neighbor);
+GKO_REGISTER_OP(pgm, assign_to_exist_agg);
+GKO_REGISTER_OP(pgm, sort_agg);
+GKO_REGISTER_OP(pgm, map_row);
+GKO_REGISTER_OP(pgm, map_col);
+GKO_REGISTER_OP(components, sort_row_major);
+GKO_REGISTER_OP(pgm, count_unrepeated_nnz);
+GKO_REGISTER_OP(pgm, compute_coarse_coo);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(components, fill_seq_array);
+GKO_REGISTER_OP(components, convert_idxs_to_ptrs);
+GKO_REGISTER_OP(pgm, gather_index);
 
 
 }  // anonymous namespace
@@ -64,7 +65,7 @@ namespace index_map {
 namespace {
 
 
-GKO_REGISTER_OPERATION(map_to_global, index_map::map_to_global);
+GKO_REGISTER_OP(index_map, map_to_global);
 
 
 }

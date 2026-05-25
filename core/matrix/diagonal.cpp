@@ -11,6 +11,7 @@
 
 #include "core/components/absolute_array_kernels.hpp"
 #include "core/matrix/diagonal_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -19,17 +20,15 @@ namespace diagonal {
 namespace {
 
 
-GKO_REGISTER_OPERATION(apply_to_dense, diagonal::apply_to_dense);
-GKO_REGISTER_OPERATION(right_apply_to_dense, diagonal::right_apply_to_dense);
-GKO_REGISTER_OPERATION(apply_to_csr, diagonal::apply_to_csr);
-GKO_REGISTER_OPERATION(right_apply_to_csr, diagonal::right_apply_to_csr);
-GKO_REGISTER_OPERATION(fill_in_matrix_data, diagonal::fill_in_matrix_data);
-GKO_REGISTER_OPERATION(convert_to_csr, diagonal::convert_to_csr);
-GKO_REGISTER_OPERATION(conj_transpose, diagonal::conj_transpose);
-GKO_REGISTER_OPERATION(inplace_absolute_array,
-                       components::inplace_absolute_array);
-GKO_REGISTER_OPERATION(outplace_absolute_array,
-                       components::outplace_absolute_array);
+GKO_REGISTER_OP(diagonal, apply_to_dense);
+GKO_REGISTER_OP(diagonal, right_apply_to_dense);
+GKO_REGISTER_OP(diagonal, apply_to_csr);
+GKO_REGISTER_OP(diagonal, right_apply_to_csr);
+GKO_REGISTER_OP(diagonal, fill_in_matrix_data);
+GKO_REGISTER_OP(diagonal, convert_to_csr);
+GKO_REGISTER_OP(diagonal, conj_transpose);
+GKO_REGISTER_OP(components, inplace_absolute_array);
+GKO_REGISTER_OP(components, outplace_absolute_array);
 
 
 }  // anonymous namespace

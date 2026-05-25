@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/factorization/par_ilu_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include "common/cuda_hip/base/math.hpp"
 #include "common/cuda_hip/base/runtime.hpp"
@@ -84,8 +85,7 @@ void compute_l_u_factors(
     std::shared_ptr<const DefaultExecutor> exec, size_type iterations,
     matrix::view::coo<const ValueType, const IndexType> system_matrix,
     matrix::Csr<ValueType, IndexType>* l_factor,
-    matrix::Csr<ValueType, IndexType>* u_factor,
-    array<int>& status)
+    matrix::Csr<ValueType, IndexType>* u_factor)
 {
     iterations = (iterations == 0) ? 10 : iterations;
     const auto num_elements = system_matrix.num_stored_elements;
@@ -115,31 +115,9 @@ void compute_l_u_factors(
             }
         }
     }
-    // check U-factor diagonal for issues
-    const auto u_row_ptrs = u_factor->get_const_row_ptrs();
-    const auto u_vals = as_device_type(u_factor->get_const_values());
-    const auto size = u_factor->get_size()[0];
-    array<int> host_status{exec->get_master(), 1};
-    auto host_status_ptr = host_status.get_data();
-    host_status_ptr[0] = 0;  // success
-    // Copy diagonal values to host to scan them
-    for (size_type i = 0; i < size; ++i) {
-        ValueType diag_val{};
-        exec->get_master()->copy_from(exec, 1,
-                                       u_vals + u_row_ptrs[i + 1] - 1,
-                                       &diag_val);
-        if (is_zero(diag_val)) {
-            host_status_ptr[0] = 1;  // zero_pivot
-            break;
-        }
-        if (!is_finite(diag_val) && host_status_ptr[0] == 0) {
-            host_status_ptr[0] = 2;  // overflow
-        }
-    }
-    *status.get_data() = host_status_ptr[0];
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_PAR_ILU_COMPUTE_L_U_FACTORS_KERNEL);
 
 

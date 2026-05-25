@@ -12,6 +12,7 @@
 #include "core/components/fill_array_kernels.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/stop/residual_norm_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -20,7 +21,7 @@ namespace residual_norm {
 namespace {
 
 
-GKO_REGISTER_OPERATION(residual_norm, residual_norm::residual_norm);
+GKO_REGISTER_OP(residual_norm, residual_norm);
 
 
 }  // anonymous namespace
@@ -31,8 +32,7 @@ namespace implicit_residual_norm {
 namespace {
 
 
-GKO_REGISTER_OPERATION(implicit_residual_norm,
-                       implicit_residual_norm::implicit_residual_norm);
+GKO_REGISTER_OP(implicit_residual_norm, implicit_residual_norm);
 
 
 }  // anonymous namespace

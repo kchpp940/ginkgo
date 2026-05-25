@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/distributed/matrix_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <thrust/binary_search.h>
 #include <thrust/copy.h>
@@ -193,7 +194,7 @@ void separate_diag_off_diag(
         });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_SEPARATE_DIAG_OFF_DIAG);
 
 

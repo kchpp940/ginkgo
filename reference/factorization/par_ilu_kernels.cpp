@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/factorization/par_ilu_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 
@@ -26,8 +27,7 @@ void compute_l_u_factors(
     std::shared_ptr<const ReferenceExecutor> exec, size_type iterations,
     matrix::view::coo<const ValueType, const IndexType> system_matrix,
     matrix::Csr<ValueType, IndexType>* l_factor,
-    matrix::Csr<ValueType, IndexType>* u_factor,
-    array<int>& status)
+    matrix::Csr<ValueType, IndexType>* u_factor)
 {
     // If `iterations` is set to `Auto`, a single iteration is sufficient since
     // it is computed sequentially
@@ -41,8 +41,6 @@ void compute_l_u_factors(
     const auto col_idxs_u = u_factor->get_const_col_idxs();
     auto vals_l = l_factor->get_values();
     auto vals_u = u_factor->get_values();
-    auto status_ptr = status.get_data();
-    *status_ptr = 0;  // success
     for (size_type iter = 0; iter < iterations; ++iter) {
         for (size_type el = 0; el < system_matrix.num_stored_elements; ++el) {
             const auto row = row_idxs[el];
@@ -85,21 +83,9 @@ void compute_l_u_factors(
             }
         }
     }
-    // check U-factor diagonal for issues
-    const auto size = u_factor->get_size()[0];
-    for (size_type i = 0; i < size; ++i) {
-        const auto diag_val = vals_u[row_ptrs_u[i + 1] - 1];
-        if (is_zero(diag_val)) {
-            *status_ptr = 1;  // zero_pivot
-            return;
-        }
-        if (!is_finite(diag_val) && *status_ptr == 0) {
-            *status_ptr = 2;  // overflow
-        }
-    }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_PAR_ILU_COMPUTE_L_U_FACTORS_KERNEL);
 
 

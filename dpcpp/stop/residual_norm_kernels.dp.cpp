@@ -11,6 +11,7 @@
 #include <ginkgo/core/stop/residual_norm.hpp>
 
 #include "core/base/array_access.hpp"
+#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/math.hpp"
 #include "dpcpp/base/types.hpp"
@@ -70,7 +71,7 @@ void residual_norm(std::shared_ptr<const DpcppExecutor> exec,
     *one_changed = get_element(device_storage, 1);
 }
 
-GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE(
     GKO_DECLARE_RESIDUAL_NORM_KERNEL);
 
 
@@ -126,7 +127,7 @@ void implicit_residual_norm(
     *one_changed = get_element(device_storage, 1);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IMPLICIT_RESIDUAL_NORM_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IMPLICIT_RESIDUAL_NORM_KERNEL);
 
 
 }  // namespace implicit_residual_norm

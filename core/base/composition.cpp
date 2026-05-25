@@ -11,6 +11,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/components/fill_array_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -18,7 +19,7 @@ namespace composition {
 namespace {
 
 
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
+GKO_REGISTER_OP(components, fill_array);
 
 
 }  // anonymous namespace

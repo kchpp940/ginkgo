@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/preconditioner/jacobi_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/math.hpp>
 
@@ -32,7 +33,7 @@ void scalar_conj(std::shared_ptr<const DefaultExecutor> exec,
         diag.get_size(), diag, conj_diag);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_SCALAR_CONJ_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_SCALAR_CONJ_KERNEL);
 
 
 template <typename ValueType>
@@ -49,7 +50,7 @@ void invert_diagonal(std::shared_ptr<const DefaultExecutor> exec,
         diag.get_size(), diag, inv_diag);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_INVERT_DIAGONAL_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_INVERT_DIAGONAL_KERNEL);
 
 
 template <typename ValueType>
@@ -81,7 +82,7 @@ void scalar_apply(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_SCALAR_APPLY_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_JACOBI_SCALAR_APPLY_KERNEL);
 
 
 template <typename ValueType>
@@ -98,7 +99,7 @@ void simple_scalar_apply(std::shared_ptr<const DefaultExecutor> exec,
         x.size, diag, b, x);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
     GKO_DECLARE_JACOBI_SIMPLE_SCALAR_APPLY_KERNEL);
 
 
@@ -118,7 +119,7 @@ void scalar_convert_to_dense(std::shared_ptr<const DefaultExecutor> exec,
         result.size, blocks, result);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
     GKO_DECLARE_JACOBI_SCALAR_CONVERT_TO_DENSE_KERNEL);
 
 
@@ -147,7 +148,7 @@ void scalar_l1(std::shared_ptr<const DefaultExecutor> exec,
         csr->get_const_col_idxs(), csr->get_const_values(), diag->get_values());
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_SCALAR_L1_KERNEL);
 
 
@@ -190,7 +191,7 @@ void block_l1(std::shared_ptr<const DefaultExecutor> exec, size_type num_blocks,
         csr->get_const_col_idxs(), csr->get_values());
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_JACOBI_BLOCK_L1_KERNEL);
 
 

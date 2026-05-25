@@ -12,6 +12,7 @@
 
 #include "core/base/dispatch_helper.hpp"
 #include "core/matrix/permutation_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -19,8 +20,8 @@ namespace matrix {
 namespace permutation {
 
 
-GKO_REGISTER_OPERATION(invert, permutation::invert);
-GKO_REGISTER_OPERATION(compose, permutation::compose);
+GKO_REGISTER_OP(permutation, invert);
+GKO_REGISTER_OP(permutation, compose);
 
 
 }  // namespace permutation

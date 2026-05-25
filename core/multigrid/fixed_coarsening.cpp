@@ -19,6 +19,7 @@
 #include "core/base/utils.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -27,8 +28,8 @@ namespace fixed_coarsening {
 namespace {
 
 
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(fill_seq_array, components::fill_seq_array);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(components, fill_seq_array);
 
 
 }  // anonymous namespace

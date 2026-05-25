@@ -7,6 +7,7 @@
 #include <oneapi/dpl/iterator>
 
 #include "core/distributed/partition_helpers_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -78,7 +79,7 @@ void sort_by_range_start(
 #endif
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_PARTITION_HELPERS_SORT_BY_RANGE_START);
 
 

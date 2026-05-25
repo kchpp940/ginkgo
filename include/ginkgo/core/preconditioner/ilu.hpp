@@ -14,21 +14,17 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
-#include <ginkgo/core/base/numerical_safety.hpp>
 #include <ginkgo/core/base/precision_dispatch.hpp>
 #include <ginkgo/core/base/type_traits.hpp>
 #include <ginkgo/core/config/config.hpp>
 #include <ginkgo/core/config/registry.hpp>
 #include <ginkgo/core/factorization/par_ilu.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/solver/solver_traits.hpp>
 #include <ginkgo/core/solver/triangular.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 #include <ginkgo/core/stop/residual_norm.hpp>
-
-#include <limits>
 
 
 namespace gko {
@@ -111,27 +107,6 @@ public:
          * Factory for the factorization
          */
         std::shared_ptr<const LinOpFactory> factorization_factory{};
-
-        /**
-         * The numerical safety policy used during the construction of the ILU
-         * preconditioner.  See gko::numerical_safety_policy for a description of
-         * the available policies.  The default is `strict`, which preserves the
-         * historical behavior of the ILU preconditioner.
-         */
-        numerical_safety_policy GKO_FACTORY_PARAMETER_SCALAR(
-            numerical_safety, numerical_safety_policy::strict);
-
-        /**
-         * Amount of diagonal perturbation added to the source matrix before
-         * running the factorization when the `numerical_safety` policy is set
-         * to `diagonal_perturbation`.  The value is added to every diagonal
-         * entry of the source matrix.  The default value is machine epsilon of
-         * the underlying value type.
-         */
-        remove_complex<value_type> GKO_FACTORY_PARAMETER_SCALAR(
-            diagonal_perturbation,
-            static_cast<remove_complex<value_type>>(
-                std::numeric_limits<remove_complex<value_type>>::epsilon()));
 
         /**
          * When LSolverTypeOrValueType is a concrete solver type, this only

@@ -19,6 +19,7 @@
 #include "core/config/config_helper.hpp"
 #include "core/config/trisolver_config.hpp"
 #include "core/solver/lower_trs_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace solver {
@@ -26,10 +27,9 @@ namespace lower_trs {
 namespace {
 
 
-GKO_REGISTER_OPERATION(generate, lower_trs::generate);
-GKO_REGISTER_OPERATION(should_perform_transpose,
-                       lower_trs::should_perform_transpose);
-GKO_REGISTER_OPERATION(solve, lower_trs::solve);
+GKO_REGISTER_OP(lower_trs, generate);
+GKO_REGISTER_OP(lower_trs, should_perform_transpose);
+GKO_REGISTER_OP(lower_trs, solve);
 
 
 }  // anonymous namespace

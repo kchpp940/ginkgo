@@ -19,6 +19,7 @@
 #include "core/config/config_helper.hpp"
 #include "core/config/trisolver_config.hpp"
 #include "core/solver/upper_trs_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -27,10 +28,9 @@ namespace upper_trs {
 namespace {
 
 
-GKO_REGISTER_OPERATION(generate, upper_trs::generate);
-GKO_REGISTER_OPERATION(should_perform_transpose,
-                       upper_trs::should_perform_transpose);
-GKO_REGISTER_OPERATION(solve, upper_trs::solve);
+GKO_REGISTER_OP(upper_trs, generate);
+GKO_REGISTER_OP(upper_trs, should_perform_transpose);
+GKO_REGISTER_OP(upper_trs, solve);
 
 
 }  // anonymous namespace

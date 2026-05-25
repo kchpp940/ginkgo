@@ -11,6 +11,7 @@
 
 #include "core/base/allocator.hpp"
 #include "core/matrix/csr_lookup.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -32,7 +33,7 @@ void initialize(std::shared_ptr<const DefaultExecutor> exec,
                 const int32* factor_lookup_storage, IndexType* diag_idxs,
                 matrix::Csr<ValueType, IndexType>* factors) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_LU_INITIALIZE);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_LU_INITIALIZE);
 
 
 template <typename ValueType, typename IndexType>
@@ -42,7 +43,7 @@ void factorize(std::shared_ptr<const DefaultExecutor> exec,
                matrix::Csr<ValueType, IndexType>* factors, bool full_fillin,
                array<int>& tmp_storage) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_LU_FACTORIZE);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_LU_FACTORIZE);
 
 
 template <typename IndexType>
@@ -55,7 +56,7 @@ void symbolic_factorize_simple(std::shared_ptr<const DefaultExecutor> exec,
                                matrix::Csr<float, IndexType>* factors,
                                IndexType* out_row_nnz) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_LU_SYMMETRIC_FACTORIZE_SIMPLE);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_LU_SYMMETRIC_FACTORIZE_SIMPLE);
 
 
 template <typename IndexType>
@@ -64,7 +65,7 @@ void symbolic_factorize_simple_finalize(
     const matrix::Csr<float, IndexType>* factors,
     IndexType* out_col_idxs) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_LU_SYMMETRIC_FACTORIZE_SIMPLE_FINALIZE);
 
 

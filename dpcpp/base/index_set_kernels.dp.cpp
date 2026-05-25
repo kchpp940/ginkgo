@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/base/index_set_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 
@@ -35,7 +36,7 @@ void to_global_indices(std::shared_ptr<const DefaultExecutor> exec,
                        const IndexType* superset_indices,
                        IndexType* decomp_indices) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_INDEX_SET_TO_GLOBAL_INDICES_KERNEL);
 
 
@@ -48,7 +49,7 @@ void populate_subsets(std::shared_ptr<const DefaultExecutor> exec,
                       array<IndexType>& superset_indices,
                       const bool is_sorted) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_INDEX_SET_POPULATE_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_INDEX_SET_POPULATE_KERNEL);
 
 
 template <typename IndexType>
@@ -61,7 +62,7 @@ void global_to_local(std::shared_ptr<const DefaultExecutor> exec,
                      const IndexType* global_indices, IndexType* local_indices,
                      const bool is_sorted) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_INDEX_SET_GLOBAL_TO_LOCAL_KERNEL);
 
 
@@ -73,7 +74,7 @@ void local_to_global(std::shared_ptr<const DefaultExecutor> exec,
                      const IndexType* local_indices, IndexType* global_indices,
                      const bool is_sorted) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_INDEX_SET_LOCAL_TO_GLOBAL_KERNEL);
 
 

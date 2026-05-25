@@ -5,6 +5,7 @@
 #include "ginkgo/core/stop/criterion.hpp"
 
 #include "core/stop/criterion_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -13,7 +14,7 @@ namespace criterion {
 namespace {
 
 
-GKO_REGISTER_OPERATION(set_all_statuses, set_all_statuses::set_all_statuses);
+GKO_REGISTER_OP(set_all_statuses, set_all_statuses);
 
 
 }  // anonymous namespace

@@ -25,6 +25,7 @@
 #include "core/config/dispatch.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/matrix/csr_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace experimental {
@@ -33,7 +34,7 @@ namespace preconditioner {
 namespace {
 
 
-GKO_REGISTER_OPERATION(row_wise_absolute_sum, csr::row_wise_absolute_sum);
+GKO_REGISTER_OP(csr, row_wise_absolute_sum);
 
 
 }

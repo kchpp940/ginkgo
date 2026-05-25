@@ -14,16 +14,17 @@
 
 #include "core/base/array_access.hpp"
 #include "core/base/index_set_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
 namespace idx_set {
 
 
-GKO_REGISTER_OPERATION(to_global_indices, idx_set::to_global_indices);
-GKO_REGISTER_OPERATION(populate_subsets, idx_set::populate_subsets);
-GKO_REGISTER_OPERATION(global_to_local, idx_set::global_to_local);
-GKO_REGISTER_OPERATION(local_to_global, idx_set::local_to_global);
+GKO_REGISTER_OP(idx_set, to_global_indices);
+GKO_REGISTER_OP(idx_set, populate_subsets);
+GKO_REGISTER_OP(idx_set, global_to_local);
+GKO_REGISTER_OP(idx_set, local_to_global);
 
 
 }  // namespace idx_set

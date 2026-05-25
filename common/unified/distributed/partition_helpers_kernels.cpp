@@ -7,6 +7,7 @@
 #include "common/unified/base/kernel_launch.hpp"
 #include "common/unified/base/kernel_launch_reduction.hpp"
 #include "core/base/array_access.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -42,7 +43,7 @@ void check_consecutive_ranges(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_PARTITION_HELPERS_CHECK_CONSECUTIVE_RANGES);
 
 
@@ -63,7 +64,7 @@ void compress_ranges(std::shared_ptr<const DefaultExecutor> exec,
         range_offsets.get_data());
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_PARTITION_HELPERS_COMPRESS_RANGES);
 
 

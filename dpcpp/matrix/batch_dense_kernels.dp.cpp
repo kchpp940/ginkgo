@@ -16,6 +16,7 @@
 #include "core/base/batch_struct.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/batch_struct.hpp"
+#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/batch_struct.hpp"
 #include "dpcpp/base/config.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
@@ -78,7 +79,7 @@ void simple_apply(std::shared_ptr<const DefaultExecutor> exec,
     });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
     GKO_DECLARE_BATCH_DENSE_SIMPLE_APPLY_KERNEL);
 
 
@@ -131,7 +132,7 @@ void advanced_apply(std::shared_ptr<const DefaultExecutor> exec,
     });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
     GKO_DECLARE_BATCH_DENSE_ADVANCED_APPLY_KERNEL);
 
 
@@ -175,7 +176,7 @@ void scale(std::shared_ptr<const DefaultExecutor> exec,
     });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_BATCH_DENSE_SCALE_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_BATCH_DENSE_SCALE_KERNEL);
 
 
 template <typename ValueType>
@@ -217,7 +218,7 @@ void scale_add(std::shared_ptr<const DefaultExecutor> exec,
     });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_BATCH_DENSE_SCALE_ADD_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_BATCH_DENSE_SCALE_ADD_KERNEL);
 
 
 template <typename ValueType>
@@ -258,7 +259,7 @@ void add_scaled_identity(std::shared_ptr<const DefaultExecutor> exec,
     });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
     GKO_DECLARE_BATCH_DENSE_ADD_SCALED_IDENTITY_KERNEL);
 
 

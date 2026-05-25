@@ -19,6 +19,7 @@
 #include "core/distributed/helpers.hpp"
 #include "core/solver/pipe_cg_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -27,10 +28,10 @@ namespace pipe_cg {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize_1, pipe_cg::initialize_1);
-GKO_REGISTER_OPERATION(initialize_2, pipe_cg::initialize_2);
-GKO_REGISTER_OPERATION(step_1, pipe_cg::step_1);
-GKO_REGISTER_OPERATION(step_2, pipe_cg::step_2);
+GKO_REGISTER_OP(pipe_cg, initialize_1);
+GKO_REGISTER_OP(pipe_cg, initialize_2);
+GKO_REGISTER_OP(pipe_cg, step_1);
+GKO_REGISTER_OP(pipe_cg, step_2);
 
 
 }  // anonymous namespace

@@ -7,16 +7,15 @@
 #include <ginkgo/core/base/math.hpp>
 
 #include "core/components/range_minimum_query_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
 namespace {
 
 
-GKO_REGISTER_OPERATION(compute_lookup_inside_blocks,
-                       range_minimum_query::compute_lookup_inside_blocks);
-GKO_REGISTER_OPERATION(compute_lookup_across_blocks,
-                       range_minimum_query::compute_lookup_across_blocks);
+GKO_REGISTER_OP(range_minimum_query, compute_lookup_inside_blocks);
+GKO_REGISTER_OP(range_minimum_query, compute_lookup_across_blocks);
 
 
 }  // namespace

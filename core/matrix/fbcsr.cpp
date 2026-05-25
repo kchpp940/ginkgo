@@ -25,6 +25,7 @@
 #include "core/components/absolute_array_kernels.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/matrix/fbcsr_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -33,22 +34,19 @@ namespace fbcsr {
 namespace {
 
 
-GKO_REGISTER_OPERATION(spmv, fbcsr::spmv);
-GKO_REGISTER_OPERATION(advanced_spmv, fbcsr::advanced_spmv);
-GKO_REGISTER_OPERATION(fill_in_matrix_data, fbcsr::fill_in_matrix_data);
-GKO_REGISTER_OPERATION(convert_to_csr, fbcsr::convert_to_csr);
-GKO_REGISTER_OPERATION(fill_in_dense, fbcsr::fill_in_dense);
-GKO_REGISTER_OPERATION(transpose, fbcsr::transpose);
-GKO_REGISTER_OPERATION(conj_transpose, fbcsr::conj_transpose);
-GKO_REGISTER_OPERATION(is_sorted_by_column_index,
-                       fbcsr::is_sorted_by_column_index);
-GKO_REGISTER_OPERATION(sort_by_column_index, fbcsr::sort_by_column_index);
-GKO_REGISTER_OPERATION(extract_diagonal, fbcsr::extract_diagonal);
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(inplace_absolute_array,
-                       components::inplace_absolute_array);
-GKO_REGISTER_OPERATION(outplace_absolute_array,
-                       components::outplace_absolute_array);
+GKO_REGISTER_OP(fbcsr, spmv);
+GKO_REGISTER_OP(fbcsr, advanced_spmv);
+GKO_REGISTER_OP(fbcsr, fill_in_matrix_data);
+GKO_REGISTER_OP(fbcsr, convert_to_csr);
+GKO_REGISTER_OP(fbcsr, fill_in_dense);
+GKO_REGISTER_OP(fbcsr, transpose);
+GKO_REGISTER_OP(fbcsr, conj_transpose);
+GKO_REGISTER_OP(fbcsr, is_sorted_by_column_index);
+GKO_REGISTER_OP(fbcsr, sort_by_column_index);
+GKO_REGISTER_OP(fbcsr, extract_diagonal);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(components, inplace_absolute_array);
+GKO_REGISTER_OP(components, outplace_absolute_array);
 
 
 }  // anonymous namespace

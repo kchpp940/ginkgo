@@ -17,6 +17,7 @@
 #include <ginkgo/core/matrix/diagonal.hpp>
 
 #include "core/distributed/matrix_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -26,8 +27,7 @@ namespace matrix {
 namespace {
 
 
-GKO_REGISTER_OPERATION(separate_diag_off_diag,
-                       distributed_matrix::separate_diag_off_diag);
+GKO_REGISTER_OP(distributed_matrix, separate_diag_off_diag);
 
 
 }  // namespace

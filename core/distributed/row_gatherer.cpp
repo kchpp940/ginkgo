@@ -13,6 +13,7 @@
 
 #include "core/base/dispatch_helper.hpp"
 #include "core/base/event_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace experimental {
@@ -21,7 +22,7 @@ namespace distributed {
 
 namespace event {
 namespace {
-GKO_REGISTER_OPERATION(record_event, event::record_event);
+GKO_REGISTER_OP(event, record_event);
 }
 }  // namespace event
 

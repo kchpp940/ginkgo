@@ -19,6 +19,7 @@
 #include "core/factorization/symbolic.hpp"
 #include "core/matrix/csr_kernels.hpp"
 #include "core/matrix/csr_lookup.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace experimental {
@@ -26,10 +27,10 @@ namespace factorization {
 namespace {
 
 
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(from_factor, elimination_forest::from_factor);
-GKO_REGISTER_OPERATION(initialize, cholesky::initialize);
-GKO_REGISTER_OPERATION(factorize, cholesky::factorize);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(elimination_forest, from_factor);
+GKO_REGISTER_OP(cholesky, initialize);
+GKO_REGISTER_OP(cholesky, factorize);
 
 
 }  // namespace

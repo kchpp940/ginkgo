@@ -9,6 +9,7 @@
 #include <ginkgo/core/base/temporary_clone.hpp>
 
 #include "core/base/device_matrix_data_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -16,11 +17,11 @@ namespace components {
 namespace {
 
 
-GKO_REGISTER_OPERATION(aos_to_soa, components::aos_to_soa);
-GKO_REGISTER_OPERATION(soa_to_aos, components::soa_to_aos);
-GKO_REGISTER_OPERATION(remove_zeros, components::remove_zeros);
-GKO_REGISTER_OPERATION(sum_duplicates, components::sum_duplicates);
-GKO_REGISTER_OPERATION(sort_row_major, components::sort_row_major);
+GKO_REGISTER_OP(components, aos_to_soa);
+GKO_REGISTER_OP(components, soa_to_aos);
+GKO_REGISTER_OP(components, remove_zeros);
+GKO_REGISTER_OP(components, sum_duplicates);
+GKO_REGISTER_OP(components, sort_row_major);
 
 
 }  // anonymous namespace

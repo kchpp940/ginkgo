@@ -10,6 +10,7 @@
 
 #include "core/components/fill_array_kernels.hpp"
 #include "core/distributed/partition_helpers_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -19,7 +20,7 @@ namespace components {
 namespace {
 
 
-GKO_REGISTER_OPERATION(fill_seq_array, components::fill_seq_array);
+GKO_REGISTER_OP(components, fill_seq_array);
 
 
 }  // namespace
@@ -30,11 +31,9 @@ namespace partition_helpers {
 namespace {
 
 
-GKO_REGISTER_OPERATION(sort_by_range_start,
-                       partition_helpers::sort_by_range_start);
-GKO_REGISTER_OPERATION(check_consecutive_ranges,
-                       partition_helpers::check_consecutive_ranges);
-GKO_REGISTER_OPERATION(compress_ranges, partition_helpers::compress_ranges);
+GKO_REGISTER_OP(partition_helpers, sort_by_range_start);
+GKO_REGISTER_OP(partition_helpers, check_consecutive_ranges);
+GKO_REGISTER_OP(partition_helpers, compress_ranges);
 
 
 }  // namespace

@@ -18,6 +18,7 @@
 #include "core/distributed/helpers.hpp"
 #include "core/solver/minres_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace solver {
@@ -25,9 +26,9 @@ namespace minres {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, minres::initialize);
-GKO_REGISTER_OPERATION(step_1, minres::step_1);
-GKO_REGISTER_OPERATION(step_2, minres::step_2);
+GKO_REGISTER_OP(minres, initialize);
+GKO_REGISTER_OP(minres, step_1);
+GKO_REGISTER_OP(minres, step_2);
 
 
 }  // anonymous namespace

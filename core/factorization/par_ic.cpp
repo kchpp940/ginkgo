@@ -22,6 +22,7 @@
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/factorization/par_ic_kernels.hpp"
 #include "core/matrix/csr_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -30,15 +31,13 @@ namespace par_ic_factorization {
 namespace {
 
 
-GKO_REGISTER_OPERATION(add_diagonal_elements,
-                       factorization::add_diagonal_elements);
-GKO_REGISTER_OPERATION(initialize_row_ptrs_l,
-                       factorization::initialize_row_ptrs_l);
-GKO_REGISTER_OPERATION(initialize_l, factorization::initialize_l);
-GKO_REGISTER_OPERATION(init_factor, par_ic_factorization::init_factor);
-GKO_REGISTER_OPERATION(compute_factor, par_ic_factorization::compute_factor);
+GKO_REGISTER_OP(factorization, add_diagonal_elements);
+GKO_REGISTER_OP(factorization, initialize_row_ptrs_l);
+GKO_REGISTER_OP(factorization, initialize_l);
+GKO_REGISTER_OP(par_ic_factorization, init_factor);
+GKO_REGISTER_OP(par_ic_factorization, compute_factor);
 GKO_REGISTER_OPERATION(csr_transpose, csr::transpose);
-GKO_REGISTER_OPERATION(convert_ptrs_to_idxs, components::convert_ptrs_to_idxs);
+GKO_REGISTER_OP(components, convert_ptrs_to_idxs);
 
 
 }  // anonymous namespace

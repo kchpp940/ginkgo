@@ -17,6 +17,7 @@
 #include "core/config/solver_config.hpp"
 #include "core/solver/bicg_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace solver {
@@ -24,9 +25,9 @@ namespace bicg {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, bicg::initialize);
-GKO_REGISTER_OPERATION(step_1, bicg::step_1);
-GKO_REGISTER_OPERATION(step_2, bicg::step_2);
+GKO_REGISTER_OP(bicg, initialize);
+GKO_REGISTER_OP(bicg, step_1);
+GKO_REGISTER_OP(bicg, step_2);
 
 
 }  // anonymous namespace

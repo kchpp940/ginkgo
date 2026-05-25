@@ -7,6 +7,7 @@
 #include <ginkgo/core/base/math.hpp>
 
 #include "core/base/allocator.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -69,7 +70,7 @@ void sparselib_ic(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_IC_SPARSELIB_IC_KERNEL);
 
 

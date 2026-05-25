@@ -10,6 +10,7 @@
 #include <omp.h>
 
 #include "core/base/allocator.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -87,7 +88,7 @@ void prefix_sum_nonnegative(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PREFIX_SUM_NONNEGATIVE_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PREFIX_SUM_NONNEGATIVE_KERNEL);
 
 // instantiate for size_type as well, as this is used in the Sellp format
 template GKO_DECLARE_PREFIX_SUM_NONNEGATIVE_KERNEL(size_type);

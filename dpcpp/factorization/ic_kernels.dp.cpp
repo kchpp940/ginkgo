@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/factorization/ic_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -20,7 +21,7 @@ template <typename ValueType, typename IndexType>
 void sparselib_ic(std::shared_ptr<const DefaultExecutor> exec,
                   matrix::Csr<ValueType, IndexType>* m) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_IC_SPARSELIB_IC_KERNEL);
 
 

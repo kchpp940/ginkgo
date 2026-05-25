@@ -21,16 +21,14 @@ namespace kernels {
                               const matrix::Csr<ValueType, IndexType>* input, \
                               matrix::Csr<ValueType, IndexType>* inverse,     \
                               IndexType* excess_rhs_ptrs,                     \
-                              IndexType* excess_nz_ptrs, bool lower,          \
-                              array<int>& status)
+                              IndexType* excess_nz_ptrs, bool lower)
 
 #define GKO_DECLARE_ISAI_GENERATE_GENERAL_INVERSE_KERNEL(ValueType, IndexType) \
     void generate_general_inverse(                                             \
         std::shared_ptr<const DefaultExecutor> exec,                           \
         const matrix::Csr<ValueType, IndexType>* input,                        \
         matrix::Csr<ValueType, IndexType>* inverse,                            \
-        IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs, bool spd,       \
-        array<int>& status)
+        IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs, bool spd)
 
 #define GKO_DECLARE_ISAI_GENERATE_EXCESS_SYSTEM_KERNEL(ValueType, IndexType) \
     void generate_excess_system(                                             \

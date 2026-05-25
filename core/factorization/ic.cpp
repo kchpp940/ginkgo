@@ -22,6 +22,7 @@
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/factorization/ic_kernels.hpp"
 #include "core/matrix/csr_lookup.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -30,17 +31,15 @@ namespace ic_factorization {
 namespace {
 
 
-GKO_REGISTER_OPERATION(sparselib_ic, ic_factorization::sparselib_ic);
-GKO_REGISTER_OPERATION(add_diagonal_elements,
-                       factorization::add_diagonal_elements);
-GKO_REGISTER_OPERATION(initialize_row_ptrs_l,
-                       factorization::initialize_row_ptrs_l);
-GKO_REGISTER_OPERATION(initialize_l, factorization::initialize_l);
+GKO_REGISTER_OP(ic_factorization, sparselib_ic);
+GKO_REGISTER_OP(factorization, add_diagonal_elements);
+GKO_REGISTER_OP(factorization, initialize_row_ptrs_l);
+GKO_REGISTER_OP(factorization, initialize_l);
 // for gko syncfree implementation
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(from_factor, elimination_forest::from_factor);
-GKO_REGISTER_OPERATION(initialize, cholesky::initialize);
-GKO_REGISTER_OPERATION(factorize, cholesky::factorize);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(elimination_forest, from_factor);
+GKO_REGISTER_OP(cholesky, initialize);
+GKO_REGISTER_OP(cholesky, factorize);
 
 
 }  // anonymous namespace
@@ -147,8 +146,9 @@ std::unique_ptr<Composition<ValueType>> Ic<ValueType, IndexType>::generate(
             *forest, factors.get(), false, tmp));
         ic = factors;
     } else {
-        exec->run(
-            ic_factorization::make_sparselib_ic(local_system_matrix.get()));
+        GKO_RUN_WITH_FALLBACK(
+            exec, ic_factorization::make_sparselib_ic(
+                      local_system_matrix.get()));
         ic = local_system_matrix;
     }
 

@@ -10,6 +10,7 @@
 #include "core/base/device_matrix_data_kernels.hpp"
 #include "core/base/iterator_factory.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 #include "reference/distributed/partition_helpers.hpp"
 
 
@@ -67,7 +68,7 @@ void count_non_owning_entries(
                                        num_input_elements);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_COUNT_NON_OWNING_ENTRIES);
 
 
@@ -97,7 +98,7 @@ void fill_send_buffers(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_FILL_SEND_BUFFERS);
 
 

@@ -23,6 +23,7 @@
 #include "core/matrix/coo_kernels.hpp"
 #include "core/matrix/ell_kernels.hpp"
 #include "core/matrix/hybrid_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -31,23 +32,20 @@ namespace hybrid {
 namespace {
 
 
-GKO_REGISTER_OPERATION(compute_row_nnz, hybrid::compute_row_nnz);
-GKO_REGISTER_OPERATION(fill_in_matrix_data, hybrid::fill_in_matrix_data);
+GKO_REGISTER_OP(hybrid, compute_row_nnz);
+GKO_REGISTER_OP(hybrid, fill_in_matrix_data);
 GKO_REGISTER_OPERATION(ell_fill_in_dense, ell::fill_in_dense);
 GKO_REGISTER_OPERATION(coo_fill_in_dense, coo::fill_in_dense);
 GKO_REGISTER_OPERATION(ell_extract_diagonal, ell::extract_diagonal);
 GKO_REGISTER_OPERATION(coo_extract_diagonal, coo::extract_diagonal);
 GKO_REGISTER_OPERATION(ell_count_nonzeros_per_row, ell::count_nonzeros_per_row);
-GKO_REGISTER_OPERATION(compute_coo_row_ptrs, hybrid::compute_coo_row_ptrs);
-GKO_REGISTER_OPERATION(convert_idxs_to_ptrs, components::convert_idxs_to_ptrs);
-GKO_REGISTER_OPERATION(convert_to_csr, hybrid::convert_to_csr);
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(prefix_sum_nonnegative,
-                       components::prefix_sum_nonnegative);
-GKO_REGISTER_OPERATION(inplace_absolute_array,
-                       components::inplace_absolute_array);
-GKO_REGISTER_OPERATION(outplace_absolute_array,
-                       components::outplace_absolute_array);
+GKO_REGISTER_OP(hybrid, compute_coo_row_ptrs);
+GKO_REGISTER_OP(components, convert_idxs_to_ptrs);
+GKO_REGISTER_OP(hybrid, convert_to_csr);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(components, prefix_sum_nonnegative);
+GKO_REGISTER_OP(components, inplace_absolute_array);
+GKO_REGISTER_OP(components, outplace_absolute_array);
 
 
 }  // anonymous namespace

@@ -34,6 +34,7 @@
 #include "core/solver/ir_kernels.hpp"
 #include "core/solver/multigrid_kernels.hpp"
 #include "core/solver/solver_base.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -41,11 +42,11 @@ namespace solver {
 namespace multigrid {
 
 
-GKO_REGISTER_OPERATION(initialize, ir::initialize);
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(kcycle_step_1, multigrid::kcycle_step_1);
-GKO_REGISTER_OPERATION(kcycle_step_2, multigrid::kcycle_step_2);
-GKO_REGISTER_OPERATION(kcycle_check_stop, multigrid::kcycle_check_stop);
+GKO_REGISTER_OP(ir, initialize);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(multigrid, kcycle_step_1);
+GKO_REGISTER_OP(multigrid, kcycle_step_2);
+GKO_REGISTER_OP(multigrid, kcycle_check_stop);
 
 
 }  // namespace multigrid

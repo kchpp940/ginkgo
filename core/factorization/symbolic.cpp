@@ -18,6 +18,7 @@
 #include "core/factorization/elimination_forest_kernels.hpp"
 #include "core/factorization/lu_kernels.hpp"
 #include "core/matrix/csr_lookup.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -25,16 +26,12 @@ namespace factorization {
 namespace {
 
 
-GKO_REGISTER_OPERATION(compute_skeleton_tree,
-                       elimination_forest::compute_skeleton_tree);
-GKO_REGISTER_OPERATION(symbolic_count, cholesky::symbolic_count);
+GKO_REGISTER_OP(elimination_forest, compute_skeleton_tree);
+GKO_REGISTER_OP(cholesky, symbolic_count);
 GKO_REGISTER_OPERATION(symbolic, cholesky::symbolic_factorize);
-GKO_REGISTER_OPERATION(prefix_sum_nonnegative,
-                       components::prefix_sum_nonnegative);
-GKO_REGISTER_OPERATION(symbolic_factorize_simple,
-                       lu_factorization::symbolic_factorize_simple);
-GKO_REGISTER_OPERATION(symbolic_factorize_simple_finalize,
-                       lu_factorization::symbolic_factorize_simple_finalize);
+GKO_REGISTER_OP(components, prefix_sum_nonnegative);
+GKO_REGISTER_OP(lu_factorization, symbolic_factorize_simple);
+GKO_REGISTER_OP(lu_factorization, symbolic_factorize_simple_finalize);
 GKO_REGISTER_HOST_OPERATION(compute_elimination_forest,
                             compute_elimination_forest);
 

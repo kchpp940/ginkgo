@@ -5,6 +5,7 @@
 #include <oneapi/dpl/algorithm>
 
 #include "core/multigrid/pgm_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 
@@ -52,7 +53,7 @@ void match_edge(std::shared_ptr<const DefaultExecutor> exec,
     });
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MATCH_EDGE_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MATCH_EDGE_KERNEL);
 
 
 template <typename IndexType>
@@ -67,7 +68,7 @@ void sort_agg(std::shared_ptr<const DefaultExecutor> exec, IndexType num,
     });
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_SORT_AGG_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_SORT_AGG_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -100,7 +101,7 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
         [](auto a, auto b) { return a + b; });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_PGM_COMPUTE_COARSE_COO);
 
 

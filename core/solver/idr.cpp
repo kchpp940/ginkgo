@@ -18,6 +18,7 @@
 #include "core/distributed/helpers.hpp"
 #include "core/solver/idr_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace solver {
@@ -25,11 +26,11 @@ namespace idr {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, idr::initialize);
-GKO_REGISTER_OPERATION(step_1, idr::step_1);
-GKO_REGISTER_OPERATION(step_2, idr::step_2);
-GKO_REGISTER_OPERATION(step_3, idr::step_3);
-GKO_REGISTER_OPERATION(compute_omega, idr::compute_omega);
+GKO_REGISTER_OP(idr, initialize);
+GKO_REGISTER_OP(idr, step_1);
+GKO_REGISTER_OP(idr, step_2);
+GKO_REGISTER_OP(idr, step_3);
+GKO_REGISTER_OP(idr, compute_omega);
 
 
 }  // anonymous namespace

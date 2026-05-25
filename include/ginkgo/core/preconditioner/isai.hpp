@@ -12,14 +12,10 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
-#include <ginkgo/core/base/numerical_safety.hpp>
 #include <ginkgo/core/config/config.hpp>
 #include <ginkgo/core/config/registry.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/identity.hpp>
-
-#include <limits>
 
 
 namespace gko {
@@ -194,27 +190,6 @@ public:
         remove_complex<value_type> GKO_FACTORY_PARAMETER_SCALAR(
             excess_solver_reduction,
             static_cast<remove_complex<value_type>>(1e-6));
-
-        /**
-         * The numerical safety policy used during the construction of the ISAI
-         * preconditioner.  See gko::numerical_safety_policy for a description of
-         * the available policies.  The default is `strict`, which preserves the
-         * historical behavior of the ISAI preconditioner.
-         */
-        numerical_safety_policy GKO_FACTORY_PARAMETER_SCALAR(
-            numerical_safety, numerical_safety_policy::strict);
-
-        /**
-         * Amount of diagonal perturbation added to the source matrix before
-         * running the approximate inverse computation when the
-         * `numerical_safety` policy is set to `diagonal_perturbation`.  The
-         * value is added to every diagonal entry of the source matrix.  The
-         * default value is machine epsilon of the underlying value type.
-         */
-        remove_complex<value_type> GKO_FACTORY_PARAMETER_SCALAR(
-            diagonal_perturbation,
-            static_cast<remove_complex<value_type>>(
-                std::numeric_limits<remove_complex<value_type>>::epsilon()));
     };
 
     GKO_ENABLE_LIN_OP_FACTORY(Isai, parameters, Factory);
@@ -258,101 +233,17 @@ protected:
         : EnableLinOp<Isai>(factory->get_executor(), system_matrix->get_size()),
           parameters_{factory->get_parameters()}
     {
-        const auto policy = parameters_.numerical_safety;
         const auto skip_sorting = parameters_.skip_sorting;
         const auto power = parameters_.sparsity_power;
         const auto excess_limit = parameters_.excess_limit;
-        auto exec = this->get_executor();
-
-        auto do_generate = [&](std::shared_ptr<const LinOp> source) {
-            array<int> kernel_status(exec, {0});
-            generate_inverse(source, skip_sorting, power, excess_limit,
-                             static_cast<remove_complex<value_type>>(
-                                 parameters_.excess_solver_reduction),
-                             kernel_status);
-            if (IsaiType == isai_type::spd) {
-                auto inv = share(as<Csr>(approximate_inverse_));
-                auto inv_transp = share(inv->conj_transpose());
-                approximate_inverse_ =
-                    Composition<ValueType>::create(inv_transp, inv);
-            }
-            auto status_val = kernel_status.get_const_data()[0];
-            if (status_val == 0) {
-                return factorization_status::success;
-            } else if (status_val == 1) {
-                return factorization_status::zero_pivot;
-            } else if (status_val == 2) {
-                return factorization_status::overflow;
-            } else {
-                return factorization_status::unknown_failure;
-            }
-        };
-
-        auto make_identity_fallback = [&]() {
-            auto id = share(matrix::Identity<ValueType>::create(
-                exec, system_matrix->get_size()[0]));
-            if (IsaiType == isai_type::spd) {
-                approximate_inverse_ = Composition<ValueType>::create(id, id);
-            } else {
-                approximate_inverse_ = id;
-            }
-        };
-
-        if (policy == numerical_safety_policy::diagonal_perturbation) {
-            try {
-                if (const auto csr =
-                        std::dynamic_pointer_cast<const Csr>(system_matrix)) {
-                    auto cloned = share(csr->clone());
-                    detail::add_diagonal_perturbation(
-                        cloned.get(),
-                        static_cast<ValueType>(
-                            parameters_.diagonal_perturbation));
-                    auto status = do_generate(cloned);
-                    if (is_failure(status) &&
-                        (policy == numerical_safety_policy::identity_fallback ||
-                         policy == numerical_safety_policy::diagnose)) {
-                        emit_numerical_safety_diagnostic(
-                            exec, "preconditioner::Isai", policy,
-                            std::string("kernel reported ") +
-                                to_string(status) +
-                                " on approximate inverse after diagonal perturbation");
-                        make_identity_fallback();
-                    }
-                    return;
-                }
-            } catch (const Error&) {
-                // fall through to strict / fallback logic below
-            }
-        }
-        try {
-            auto status = do_generate(system_matrix);
-            if (is_failure(status)) {
-                if (policy == numerical_safety_policy::diagnose) {
-                    emit_numerical_safety_diagnostic(
-                        exec, "preconditioner::Isai", policy,
-                        std::string("kernel reported ") + to_string(status) +
-                            " on approximate inverse");
-                }
-                if (policy == numerical_safety_policy::identity_fallback ||
-                    policy == numerical_safety_policy::diagnose) {
-                    make_identity_fallback();
-                    return;
-                }
-                throw NotSupported(__FILE__, __LINE__, __func__,
-                    std::string("preconditioner::Isai kernel reported ") +
-                        to_string(status) + " on approximate inverse");
-            }
-        } catch (const Error& e) {
-            if (policy == numerical_safety_policy::diagnose) {
-                emit_numerical_safety_diagnostic(
-                    exec, "preconditioner::Isai", policy, e.what());
-            }
-            if (policy == numerical_safety_policy::identity_fallback ||
-                policy == numerical_safety_policy::diagnose) {
-                make_identity_fallback();
-                return;
-            }
-            throw;
+        generate_inverse(system_matrix, skip_sorting, power, excess_limit,
+                         static_cast<remove_complex<value_type>>(
+                             parameters_.excess_solver_reduction));
+        if (IsaiType == isai_type::spd) {
+            auto inv = share(as<Csr>(approximate_inverse_));
+            auto inv_transp = share(inv->conj_transpose());
+            approximate_inverse_ =
+                Composition<ValueType>::create(inv_transp, inv);
         }
     }
 
@@ -377,12 +268,10 @@ private:
      *
      * @param skip_sorting  dictates if the sorting of the input matrix should
      *                      be skipped.
-     * @param kernel_status  Output status array for kernel-level error reporting.
      */
     void generate_inverse(std::shared_ptr<const LinOp> to_invert,
                           bool skip_sorting, int power, index_type excess_limit,
-                          remove_complex<value_type> excess_solver_reduction,
-                          array<int>& kernel_status);
+                          remove_complex<value_type> excess_solver_reduction);
 
 private:
     std::shared_ptr<LinOp> approximate_inverse_;

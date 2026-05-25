@@ -16,6 +16,7 @@
 #include "core/base/batch_multi_vector_kernels.hpp"
 #include "core/base/dispatch_helper.hpp"
 #include "core/solver/batch_cg_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace batch {
@@ -23,7 +24,7 @@ namespace solver {
 namespace cg {
 
 
-GKO_REGISTER_OPERATION(apply, batch_cg::apply);
+GKO_REGISTER_OP(batch_cg, apply);
 
 
 }  // namespace cg

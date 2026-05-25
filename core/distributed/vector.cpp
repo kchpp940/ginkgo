@@ -9,6 +9,7 @@
 #include "core/distributed/vector_kernels.hpp"
 #include "core/matrix/dense_kernels.hpp"
 #include "core/mpi/mpi_op.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -18,10 +19,10 @@ namespace vector {
 namespace {
 
 
-GKO_REGISTER_OPERATION(compute_squared_norm2, dense::compute_squared_norm2);
-GKO_REGISTER_OPERATION(compute_sqrt, dense::compute_sqrt);
-GKO_REGISTER_OPERATION(outplace_absolute_dense, dense::outplace_absolute_dense);
-GKO_REGISTER_OPERATION(build_local, distributed_vector::build_local);
+GKO_REGISTER_OP(dense, compute_squared_norm2);
+GKO_REGISTER_OP(dense, compute_sqrt);
+GKO_REGISTER_OP(dense, outplace_absolute_dense);
+GKO_REGISTER_OP(distributed_vector, build_local);
 
 
 }  // namespace

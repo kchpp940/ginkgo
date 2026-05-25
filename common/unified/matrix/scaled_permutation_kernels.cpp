@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/scaled_permutation_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/math.hpp>
 
@@ -32,7 +33,7 @@ void invert(std::shared_ptr<const DefaultExecutor> exec,
         size, input_scale, input_permutation, output_scale, output_permutation);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_SCALED_PERMUTATION_INVERT_KERNEL);
 
 
@@ -58,7 +59,7 @@ void compose(std::shared_ptr<const DefaultExecutor> exec,
         output_permutation, output_scale);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_SCALED_PERMUTATION_COMPOSE_KERNEL);
 
 

@@ -17,6 +17,7 @@
 
 #include "core/matrix/batch_csr_kernels.hpp"
 #include "core/matrix/csr_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -26,12 +27,12 @@ namespace csr {
 namespace {
 
 
-GKO_REGISTER_OPERATION(simple_apply, batch_csr::simple_apply);
-GKO_REGISTER_OPERATION(advanced_apply, batch_csr::advanced_apply);
-GKO_REGISTER_OPERATION(scale, batch_csr::scale);
+GKO_REGISTER_OP(batch_csr, simple_apply);
+GKO_REGISTER_OP(batch_csr, advanced_apply);
+GKO_REGISTER_OP(batch_csr, scale);
 GKO_REGISTER_OPERATION(check_diagonal_entries,
                        csr::check_diagonal_entries_exist);
-GKO_REGISTER_OPERATION(add_scaled_identity, batch_csr::add_scaled_identity);
+GKO_REGISTER_OP(batch_csr, add_scaled_identity);
 
 
 }  // namespace

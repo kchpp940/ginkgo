@@ -20,6 +20,7 @@
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/factorization/par_ilu_kernels.hpp"
 #include "core/matrix/csr_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -28,13 +29,10 @@ namespace par_ilu_factorization {
 namespace {
 
 
-GKO_REGISTER_OPERATION(add_diagonal_elements,
-                       factorization::add_diagonal_elements);
-GKO_REGISTER_OPERATION(initialize_row_ptrs_l_u,
-                       factorization::initialize_row_ptrs_l_u);
-GKO_REGISTER_OPERATION(initialize_l_u, factorization::initialize_l_u);
-GKO_REGISTER_OPERATION(compute_l_u_factors,
-                       par_ilu_factorization::compute_l_u_factors);
+GKO_REGISTER_OP(factorization, add_diagonal_elements);
+GKO_REGISTER_OP(factorization, initialize_row_ptrs_l_u);
+GKO_REGISTER_OP(factorization, initialize_l_u);
+GKO_REGISTER_OP(par_ilu_factorization, compute_l_u_factors);
 GKO_REGISTER_OPERATION(csr_transpose, csr::transpose);
 
 
@@ -49,8 +47,7 @@ ParIlu<ValueType, IndexType>::parse(const config::pnode& config,
                                     const config::type_descriptor& td_for_child)
 {
     auto params = factorization::ParIlu<ValueType, IndexType>::build();
-    config::config_check_decorator config_check(
-        config, {"numerical_safety", "diagonal_perturbation"});
+    config::config_check_decorator config_check(config);
     if (auto& obj = config_check.get("iterations")) {
         params.with_iterations(config::get_value<size_type>(obj));
     }
@@ -63,26 +60,6 @@ ParIlu<ValueType, IndexType>::parse(const config::pnode& config,
     if (auto& obj = config_check.get("u_strategy")) {
         params.with_u_strategy(config::get_strategy<matrix_type>(obj));
     }
-    if (auto& obj = config_check.get("numerical_safety")) {
-        auto val = obj.get_string();
-        numerical_safety_policy policy{numerical_safety_policy::strict};
-        if (val == "strict") {
-            policy = numerical_safety_policy::strict;
-        } else if (val == "identity_fallback") {
-            policy = numerical_safety_policy::identity_fallback;
-        } else if (val == "diagonal_perturbation") {
-            policy = numerical_safety_policy::diagonal_perturbation;
-        } else if (val == "diagnose") {
-            policy = numerical_safety_policy::diagnose;
-        } else {
-            GKO_INVALID_CONFIG_VALUE("numerical_safety", val);
-        }
-        params.with_numerical_safety(policy);
-    }
-    if (auto& obj = config_check.get("diagonal_perturbation")) {
-        params.with_diagonal_perturbation(
-            config::get_value<remove_complex<ValueType>>(obj));
-    }
 
     return params;
 }
@@ -93,8 +70,7 @@ std::unique_ptr<Composition<ValueType>>
 ParIlu<ValueType, IndexType>::generate_l_u(
     const std::shared_ptr<const LinOp>& system_matrix, bool skip_sorting,
     std::shared_ptr<typename l_matrix_type::strategy_type> l_strategy,
-    std::shared_ptr<typename u_matrix_type::strategy_type> u_strategy,
-    array<int>& status) const
+    std::shared_ptr<typename u_matrix_type::strategy_type> u_strategy) const
 {
     using CsrMatrix = matrix::Csr<ValueType, IndexType>;
     using CooMatrix = matrix::Coo<ValueType, IndexType>;
@@ -168,7 +144,7 @@ ParIlu<ValueType, IndexType>::generate_l_u(
 
     exec->run(par_ilu_factorization::make_compute_l_u_factors(
         parameters_.iterations, coo_system_matrix_ptr->get_const_device_view(),
-        l_factor.get(), u_factor_transpose, status));
+        l_factor.get(), u_factor_transpose));
 
     // Transpose it again, which is basically a conversion from CSC back to CSR
     // Since the transposed version has the exact same non-zero positions

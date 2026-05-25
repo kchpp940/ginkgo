@@ -17,6 +17,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/matrix/batch_dense_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -26,11 +27,11 @@ namespace dense {
 namespace {
 
 
-GKO_REGISTER_OPERATION(simple_apply, batch_dense::simple_apply);
-GKO_REGISTER_OPERATION(advanced_apply, batch_dense::advanced_apply);
-GKO_REGISTER_OPERATION(scale, batch_dense::scale);
-GKO_REGISTER_OPERATION(scale_add, batch_dense::scale_add);
-GKO_REGISTER_OPERATION(add_scaled_identity, batch_dense::add_scaled_identity);
+GKO_REGISTER_OP(batch_dense, simple_apply);
+GKO_REGISTER_OP(batch_dense, advanced_apply);
+GKO_REGISTER_OP(batch_dense, scale);
+GKO_REGISTER_OP(batch_dense, scale_add);
+GKO_REGISTER_OP(batch_dense, add_scaled_identity);
 
 
 }  // namespace

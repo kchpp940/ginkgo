@@ -12,6 +12,7 @@
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/ell_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -84,7 +85,7 @@ void fill_in_matrix_data(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_HYBRID_FILL_IN_MATRIX_DATA_KERNEL);
 
 
@@ -129,7 +130,7 @@ void convert_to_csr(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_HYBRID_CONVERT_TO_CSR_KERNEL);
 
 

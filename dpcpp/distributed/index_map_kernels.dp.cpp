@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/distributed/index_map_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 #include "common/unified/base/kernel_launch.hpp"
 
@@ -24,7 +25,7 @@ void build_mapping(
     array<GlobalIndexType>& remote_global_idxs,
     array<int64>& remote_sizes) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_INDEX_MAP_BUILD_MAPPING);
 
 
@@ -40,7 +41,7 @@ void map_to_local(
     experimental::distributed::index_space is,
     array<LocalIndexType>& local_ids) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_INDEX_MAP_MAP_TO_LOCAL);
 
 
@@ -54,7 +55,7 @@ void map_to_global(
     experimental::distributed::index_space is,
     array<GlobalIndexType>& global_idxs) GKO_NOT_IMPLEMENTED;
 
-GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_INDEX_MAP_MAP_TO_GLOBAL);
 
 }  // namespace index_map

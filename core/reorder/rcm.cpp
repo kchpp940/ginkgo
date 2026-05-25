@@ -19,6 +19,7 @@
 
 #include "core/matrix/csr_kernels.hpp"
 #include "core/reorder/rcm_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -27,7 +28,7 @@ namespace rcm {
 namespace {
 
 
-GKO_REGISTER_OPERATION(compute_permutation, rcm::compute_permutation);
+GKO_REGISTER_OP(rcm, compute_permutation);
 
 
 }  // anonymous namespace

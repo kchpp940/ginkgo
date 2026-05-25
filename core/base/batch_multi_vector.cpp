@@ -17,6 +17,7 @@
 #include <ginkgo/core/matrix/batch_dense.hpp>
 
 #include "core/base/batch_multi_vector_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -25,12 +26,12 @@ namespace multi_vector {
 namespace {
 
 
-GKO_REGISTER_OPERATION(scale, batch_multi_vector::scale);
-GKO_REGISTER_OPERATION(add_scaled, batch_multi_vector::add_scaled);
-GKO_REGISTER_OPERATION(compute_dot, batch_multi_vector::compute_dot);
-GKO_REGISTER_OPERATION(compute_conj_dot, batch_multi_vector::compute_conj_dot);
-GKO_REGISTER_OPERATION(compute_norm2, batch_multi_vector::compute_norm2);
-GKO_REGISTER_OPERATION(copy, batch_multi_vector::copy);
+GKO_REGISTER_OP(batch_multi_vector, scale);
+GKO_REGISTER_OP(batch_multi_vector, add_scaled);
+GKO_REGISTER_OP(batch_multi_vector, compute_dot);
+GKO_REGISTER_OP(batch_multi_vector, compute_conj_dot);
+GKO_REGISTER_OP(batch_multi_vector, compute_norm2);
+GKO_REGISTER_OP(batch_multi_vector, copy);
 
 
 }  // namespace

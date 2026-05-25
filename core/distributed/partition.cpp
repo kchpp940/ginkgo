@@ -6,6 +6,7 @@
 
 #include "core/base/array_access.hpp"
 #include "core/distributed/partition_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -14,15 +15,13 @@ namespace distributed {
 namespace partition {
 
 
-GKO_REGISTER_OPERATION(count_ranges, partition::count_ranges);
-GKO_REGISTER_OPERATION(build_from_mapping, partition::build_from_mapping);
-GKO_REGISTER_OPERATION(build_from_contiguous, partition::build_from_contiguous);
-GKO_REGISTER_OPERATION(build_ranges_from_global_size,
-                       partition::build_ranges_from_global_size);
-GKO_REGISTER_OPERATION(build_starting_indices,
-                       partition::build_starting_indices);
-GKO_REGISTER_OPERATION(build_ranges_by_part, partition::build_ranges_by_part);
-GKO_REGISTER_OPERATION(has_ordered_parts, partition::has_ordered_parts);
+GKO_REGISTER_OP(partition, count_ranges);
+GKO_REGISTER_OP(partition, build_from_mapping);
+GKO_REGISTER_OP(partition, build_from_contiguous);
+GKO_REGISTER_OP(partition, build_ranges_from_global_size);
+GKO_REGISTER_OP(partition, build_starting_indices);
+GKO_REGISTER_OP(partition, build_ranges_by_part);
+GKO_REGISTER_OP(partition, has_ordered_parts);
 
 
 }  // namespace partition

@@ -16,6 +16,7 @@
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
+#include "core/base/kernel_instantiation.hpp"
 // generated header
 #include "common/cuda_hip/preconditioner/jacobi_common.hpp"
 
@@ -160,7 +161,7 @@ void advanced_apply(
         const preconditioner::block_interleaved_storage_scheme<IndexType>&, \
         const ValueType*, const ValueType*, size_type, ValueType*, size_type)
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     DECLARE_JACOBI_ADVANCED_APPLY_INSTANTIATION);
 
 

@@ -16,6 +16,7 @@
 #include "core/factorization/lu_kernels.hpp"
 #include "core/factorization/symbolic.hpp"
 #include "core/matrix/csr_lookup.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -24,9 +25,9 @@ namespace factorization {
 namespace {
 
 
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(initialize, lu_factorization::initialize);
-GKO_REGISTER_OPERATION(factorize, lu_factorization::factorize);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(lu_factorization, initialize);
+GKO_REGISTER_OP(lu_factorization, factorize);
 GKO_REGISTER_HOST_OPERATION(symbolic_cholesky,
                             gko::factorization::symbolic_cholesky);
 GKO_REGISTER_HOST_OPERATION(symbolic_lu, gko::factorization::symbolic_lu);

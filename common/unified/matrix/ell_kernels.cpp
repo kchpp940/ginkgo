@@ -10,6 +10,7 @@
 #include "common/unified/base/kernel_launch_reduction.hpp"
 #include "core/base/array_access.hpp"
 #include "core/matrix/dense_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -38,7 +39,7 @@ void compute_max_row_nnz(std::shared_ptr<const DefaultExecutor> exec,
     max_nnz = get_element(result, 0);
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_ELL_COMPUTE_MAX_ROW_NNZ_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_ELL_COMPUTE_MAX_ROW_NNZ_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -66,7 +67,7 @@ void fill_in_matrix_data(std::shared_ptr<const DefaultExecutor> exec,
         output.col_idxs, output.values);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ELL_FILL_IN_MATRIX_DATA_KERNEL);
 
 
@@ -92,7 +93,7 @@ void fill_in_dense(std::shared_ptr<const DefaultExecutor> exec,
         result);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ELL_FILL_IN_DENSE_KERNEL);
 
 
@@ -117,7 +118,7 @@ void copy(std::shared_ptr<const DefaultExecutor> exec,
         static_cast<int64>(result.stride), result.col_idxs, result.values);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_ELL_COPY_KERNEL);
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_ELL_COPY_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -144,7 +145,7 @@ void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
         result->get_row_ptrs(), result->get_col_idxs(), result->get_values());
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ELL_CONVERT_TO_CSR_KERNEL);
 
 
@@ -166,7 +167,7 @@ void count_nonzeros_per_row(
         static_cast<int64>(source.stride), source.col_idxs);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ELL_COUNT_NONZEROS_PER_ROW_KERNEL);
 
 
@@ -192,7 +193,7 @@ void extract_diagonal(std::shared_ptr<const DefaultExecutor> exec,
         diag->get_values());
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ELL_EXTRACT_DIAGONAL_KERNEL);
 
 

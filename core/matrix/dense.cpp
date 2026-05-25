@@ -32,6 +32,7 @@
 #include "core/matrix/dense_kernels.hpp"
 #include "core/matrix/hybrid_kernels.hpp"
 #include "core/matrix/permutation.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -40,67 +41,64 @@ namespace dense {
 namespace {
 
 
-GKO_REGISTER_OPERATION(simple_apply, dense::simple_apply);
-GKO_REGISTER_OPERATION(apply, dense::apply);
-GKO_REGISTER_OPERATION(copy, dense::copy);
-GKO_REGISTER_OPERATION(fill, dense::fill);
-GKO_REGISTER_OPERATION(scale, dense::scale);
-GKO_REGISTER_OPERATION(inv_scale, dense::inv_scale);
-GKO_REGISTER_OPERATION(add_scaled, dense::add_scaled);
-GKO_REGISTER_OPERATION(sub_scaled, dense::sub_scaled);
-GKO_REGISTER_OPERATION(add_scaled_diag, dense::add_scaled_diag);
-GKO_REGISTER_OPERATION(sub_scaled_diag, dense::sub_scaled_diag);
+GKO_REGISTER_OP(dense, simple_apply);
+GKO_REGISTER_OP(dense, apply);
+GKO_REGISTER_OP(dense, copy);
+GKO_REGISTER_OP(dense, fill);
+GKO_REGISTER_OP(dense, scale);
+GKO_REGISTER_OP(dense, inv_scale);
+GKO_REGISTER_OP(dense, add_scaled);
+GKO_REGISTER_OP(dense, sub_scaled);
+GKO_REGISTER_OP(dense, add_scaled_diag);
+GKO_REGISTER_OP(dense, sub_scaled_diag);
 GKO_REGISTER_OPERATION(compute_dot, dense::compute_dot_dispatch);
 GKO_REGISTER_OPERATION(compute_conj_dot, dense::compute_conj_dot_dispatch);
 GKO_REGISTER_OPERATION(compute_norm2, dense::compute_norm2_dispatch);
-GKO_REGISTER_OPERATION(compute_norm1, dense::compute_norm1);
-GKO_REGISTER_OPERATION(compute_mean, dense::compute_mean);
-GKO_REGISTER_OPERATION(compute_squared_norm2, dense::compute_squared_norm2);
-GKO_REGISTER_OPERATION(compute_sqrt, dense::compute_sqrt);
-GKO_REGISTER_OPERATION(compute_max_nnz_per_row, dense::compute_max_nnz_per_row);
+GKO_REGISTER_OP(dense, compute_norm1);
+GKO_REGISTER_OP(dense, compute_mean);
+GKO_REGISTER_OP(dense, compute_squared_norm2);
+GKO_REGISTER_OP(dense, compute_sqrt);
+GKO_REGISTER_OP(dense, compute_max_nnz_per_row);
 GKO_REGISTER_OPERATION(compute_hybrid_coo_row_ptrs,
                        hybrid::compute_coo_row_ptrs);
-GKO_REGISTER_OPERATION(count_nonzeros_per_row, dense::count_nonzeros_per_row);
-GKO_REGISTER_OPERATION(count_nonzero_blocks_per_row,
-                       dense::count_nonzero_blocks_per_row);
-GKO_REGISTER_OPERATION(prefix_sum_nonnegative,
-                       components::prefix_sum_nonnegative);
-GKO_REGISTER_OPERATION(compute_slice_sets, dense::compute_slice_sets);
-GKO_REGISTER_OPERATION(transpose, dense::transpose);
-GKO_REGISTER_OPERATION(conj_transpose, dense::conj_transpose);
-GKO_REGISTER_OPERATION(symm_permute, dense::symm_permute);
-GKO_REGISTER_OPERATION(inv_symm_permute, dense::inv_symm_permute);
-GKO_REGISTER_OPERATION(nonsymm_permute, dense::nonsymm_permute);
-GKO_REGISTER_OPERATION(inv_nonsymm_permute, dense::inv_nonsymm_permute);
-GKO_REGISTER_OPERATION(row_gather, dense::row_gather);
-GKO_REGISTER_OPERATION(advanced_row_gather, dense::advanced_row_gather);
-GKO_REGISTER_OPERATION(col_permute, dense::col_permute);
+GKO_REGISTER_OP(dense, count_nonzeros_per_row);
+GKO_REGISTER_OP(dense, count_nonzero_blocks_per_row);
+GKO_REGISTER_OP(components, prefix_sum_nonnegative);
+GKO_REGISTER_OP(dense, compute_slice_sets);
+GKO_REGISTER_OP(dense, transpose);
+GKO_REGISTER_OP(dense, conj_transpose);
+GKO_REGISTER_OP(dense, symm_permute);
+GKO_REGISTER_OP(dense, inv_symm_permute);
+GKO_REGISTER_OP(dense, nonsymm_permute);
+GKO_REGISTER_OP(dense, inv_nonsymm_permute);
+GKO_REGISTER_OP(dense, row_gather);
+GKO_REGISTER_OP(dense, advanced_row_gather);
+GKO_REGISTER_OP(dense, col_permute);
 GKO_REGISTER_OPERATION(inverse_row_permute, dense::inv_row_permute);
 GKO_REGISTER_OPERATION(inverse_col_permute, dense::inv_col_permute);
-GKO_REGISTER_OPERATION(symm_scale_permute, dense::symm_scale_permute);
-GKO_REGISTER_OPERATION(inv_symm_scale_permute, dense::inv_symm_scale_permute);
-GKO_REGISTER_OPERATION(nonsymm_scale_permute, dense::nonsymm_scale_permute);
-GKO_REGISTER_OPERATION(inv_nonsymm_scale_permute,
-                       dense::inv_nonsymm_scale_permute);
-GKO_REGISTER_OPERATION(row_scale_permute, dense::row_scale_permute);
-GKO_REGISTER_OPERATION(col_scale_permute, dense::col_scale_permute);
-GKO_REGISTER_OPERATION(inv_row_scale_permute, dense::inv_row_scale_permute);
-GKO_REGISTER_OPERATION(inv_col_scale_permute, dense::inv_col_scale_permute);
-GKO_REGISTER_OPERATION(fill_in_matrix_data, dense::fill_in_matrix_data);
-GKO_REGISTER_OPERATION(convert_to_coo, dense::convert_to_coo);
-GKO_REGISTER_OPERATION(convert_to_csr, dense::convert_to_csr);
-GKO_REGISTER_OPERATION(convert_to_ell, dense::convert_to_ell);
-GKO_REGISTER_OPERATION(convert_to_fbcsr, dense::convert_to_fbcsr);
-GKO_REGISTER_OPERATION(convert_to_hybrid, dense::convert_to_hybrid);
-GKO_REGISTER_OPERATION(convert_to_sellp, dense::convert_to_sellp);
-GKO_REGISTER_OPERATION(convert_to_sparsity_csr, dense::convert_to_sparsity_csr);
-GKO_REGISTER_OPERATION(extract_diagonal, dense::extract_diagonal);
-GKO_REGISTER_OPERATION(inplace_absolute_dense, dense::inplace_absolute_dense);
-GKO_REGISTER_OPERATION(outplace_absolute_dense, dense::outplace_absolute_dense);
-GKO_REGISTER_OPERATION(make_complex, dense::make_complex);
-GKO_REGISTER_OPERATION(get_real, dense::get_real);
-GKO_REGISTER_OPERATION(get_imag, dense::get_imag);
-GKO_REGISTER_OPERATION(add_scaled_identity, dense::add_scaled_identity);
+GKO_REGISTER_OP(dense, symm_scale_permute);
+GKO_REGISTER_OP(dense, inv_symm_scale_permute);
+GKO_REGISTER_OP(dense, nonsymm_scale_permute);
+GKO_REGISTER_OP(dense, inv_nonsymm_scale_permute);
+GKO_REGISTER_OP(dense, row_scale_permute);
+GKO_REGISTER_OP(dense, col_scale_permute);
+GKO_REGISTER_OP(dense, inv_row_scale_permute);
+GKO_REGISTER_OP(dense, inv_col_scale_permute);
+GKO_REGISTER_OP(dense, fill_in_matrix_data);
+GKO_REGISTER_OP(dense, convert_to_coo);
+GKO_REGISTER_OP(dense, convert_to_csr);
+GKO_REGISTER_OP(dense, convert_to_ell);
+GKO_REGISTER_OP(dense, convert_to_fbcsr);
+GKO_REGISTER_OP(dense, convert_to_hybrid);
+GKO_REGISTER_OP(dense, convert_to_sellp);
+GKO_REGISTER_OP(dense, convert_to_sparsity_csr);
+GKO_REGISTER_OP(dense, extract_diagonal);
+GKO_REGISTER_OP(dense, inplace_absolute_dense);
+GKO_REGISTER_OP(dense, outplace_absolute_dense);
+GKO_REGISTER_OP(dense, make_complex);
+GKO_REGISTER_OP(dense, get_real);
+GKO_REGISTER_OP(dense, get_imag);
+GKO_REGISTER_OP(dense, add_scaled_identity);
 
 
 }  // anonymous namespace

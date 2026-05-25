@@ -9,6 +9,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/matrix/fft_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -17,9 +18,9 @@ namespace fft {
 namespace {
 
 
-GKO_REGISTER_OPERATION(fft, fft::fft);
-GKO_REGISTER_OPERATION(fft2, fft::fft2);
-GKO_REGISTER_OPERATION(fft3, fft::fft3);
+GKO_REGISTER_OP(fft, fft);
+GKO_REGISTER_OP(fft, fft2);
+GKO_REGISTER_OP(fft, fft3);
 
 
 template <typename ValueType, typename IndexType>

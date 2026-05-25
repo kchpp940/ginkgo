@@ -22,6 +22,7 @@
 #include "core/config/solver_config.hpp"
 #include "core/solver/cb_gmres_accessor.hpp"
 #include "core/solver/cb_gmres_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -30,10 +31,10 @@ namespace cb_gmres {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, cb_gmres::initialize);
-GKO_REGISTER_OPERATION(restart, cb_gmres::restart);
-GKO_REGISTER_OPERATION(arnoldi, cb_gmres::arnoldi);
-GKO_REGISTER_OPERATION(solve_krylov, cb_gmres::solve_krylov);
+GKO_REGISTER_OP(cb_gmres, initialize);
+GKO_REGISTER_OP(cb_gmres, restart);
+GKO_REGISTER_OP(cb_gmres, arnoldi);
+GKO_REGISTER_OP(cb_gmres, solve_krylov);
 
 
 }  // anonymous namespace

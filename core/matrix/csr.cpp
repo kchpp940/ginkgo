@@ -36,6 +36,7 @@
 #include "core/matrix/hybrid_kernels.hpp"
 #include "core/matrix/permutation.hpp"
 #include "core/matrix/sellp_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -44,66 +45,57 @@ namespace csr {
 namespace {
 
 
-GKO_REGISTER_OPERATION(spmv, csr::spmv);
-GKO_REGISTER_OPERATION(advanced_spmv, csr::advanced_spmv);
-GKO_REGISTER_OPERATION(spgemm, csr::spgemm);
-GKO_REGISTER_OPERATION(advanced_spgemm, csr::advanced_spgemm);
-GKO_REGISTER_OPERATION(spgemm_reuse, csr::spgemm_reuse);
-GKO_REGISTER_OPERATION(advanced_spgemm_reuse, csr::advanced_spgemm_reuse);
-GKO_REGISTER_OPERATION(spgeam, csr::spgeam);
-GKO_REGISTER_OPERATION(spgeam_numeric, csr::spgeam_numeric);
-GKO_REGISTER_OPERATION(convert_idxs_to_ptrs, components::convert_idxs_to_ptrs);
-GKO_REGISTER_OPERATION(convert_ptrs_to_idxs, components::convert_ptrs_to_idxs);
-GKO_REGISTER_OPERATION(fill_in_dense, csr::fill_in_dense);
-GKO_REGISTER_OPERATION(fill_seq_array, components::fill_seq_array);
-GKO_REGISTER_OPERATION(compute_slice_sets, sellp::compute_slice_sets);
-GKO_REGISTER_OPERATION(convert_to_sellp, csr::convert_to_sellp);
-GKO_REGISTER_OPERATION(compute_max_row_nnz, ell::compute_max_row_nnz);
-GKO_REGISTER_OPERATION(convert_to_ell, csr::convert_to_ell);
-GKO_REGISTER_OPERATION(convert_to_fbcsr, csr::convert_to_fbcsr);
+GKO_REGISTER_OP(csr, spmv);
+GKO_REGISTER_OP(csr, advanced_spmv);
+GKO_REGISTER_OP(csr, spgemm);
+GKO_REGISTER_OP(csr, advanced_spgemm);
+GKO_REGISTER_OP(csr, spgemm_reuse);
+GKO_REGISTER_OP(csr, advanced_spgemm_reuse);
+GKO_REGISTER_OP(csr, spgeam);
+GKO_REGISTER_OP(csr, spgeam_numeric);
+GKO_REGISTER_OP(components, convert_idxs_to_ptrs);
+GKO_REGISTER_OP(components, convert_ptrs_to_idxs);
+GKO_REGISTER_OP(csr, fill_in_dense);
+GKO_REGISTER_OP(components, fill_seq_array);
+GKO_REGISTER_OP(sellp, compute_slice_sets);
+GKO_REGISTER_OP(csr, convert_to_sellp);
+GKO_REGISTER_OP(ell, compute_max_row_nnz);
+GKO_REGISTER_OP(csr, convert_to_ell);
+GKO_REGISTER_OP(csr, convert_to_fbcsr);
 GKO_REGISTER_OPERATION(compute_hybrid_coo_row_ptrs,
                        hybrid::compute_coo_row_ptrs);
-GKO_REGISTER_OPERATION(convert_to_hybrid, csr::convert_to_hybrid);
-GKO_REGISTER_OPERATION(calculate_nonzeros_per_row_in_span,
-                       csr::calculate_nonzeros_per_row_in_span);
-GKO_REGISTER_OPERATION(calculate_nonzeros_per_row_in_index_set,
-                       csr::calculate_nonzeros_per_row_in_index_set);
-GKO_REGISTER_OPERATION(compute_submatrix, csr::compute_submatrix);
-GKO_REGISTER_OPERATION(compute_submatrix_from_index_set,
-                       csr::compute_submatrix_from_index_set);
-GKO_REGISTER_OPERATION(transpose, csr::transpose);
-GKO_REGISTER_OPERATION(conj_transpose, csr::conj_transpose);
-GKO_REGISTER_OPERATION(inv_symm_permute, csr::inv_symm_permute);
-GKO_REGISTER_OPERATION(row_permute, csr::row_permute);
-GKO_REGISTER_OPERATION(inv_row_permute, csr::inv_row_permute);
-GKO_REGISTER_OPERATION(inv_col_permute, csr::inv_col_permute);
-GKO_REGISTER_OPERATION(inv_nonsymm_permute, csr::inv_nonsymm_permute);
-GKO_REGISTER_OPERATION(inv_symm_scale_permute, csr::inv_symm_scale_permute);
-GKO_REGISTER_OPERATION(row_scale_permute, csr::row_scale_permute);
-GKO_REGISTER_OPERATION(inv_row_scale_permute, csr::inv_row_scale_permute);
-GKO_REGISTER_OPERATION(inv_col_scale_permute, csr::inv_col_scale_permute);
-GKO_REGISTER_OPERATION(inv_nonsymm_scale_permute,
-                       csr::inv_nonsymm_scale_permute);
-GKO_REGISTER_OPERATION(convert_ptrs_to_sizes,
-                       components::convert_ptrs_to_sizes);
-GKO_REGISTER_OPERATION(sort_by_column_index, csr::sort_by_column_index);
-GKO_REGISTER_OPERATION(is_sorted_by_column_index,
-                       csr::is_sorted_by_column_index);
-GKO_REGISTER_OPERATION(extract_diagonal, csr::extract_diagonal);
-GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(convert_precision, components::convert_precision);
-GKO_REGISTER_OPERATION(prefix_sum_nonnegative,
-                       components::prefix_sum_nonnegative);
-GKO_REGISTER_OPERATION(inplace_absolute_array,
-                       components::inplace_absolute_array);
-GKO_REGISTER_OPERATION(outplace_absolute_array,
-                       components::outplace_absolute_array);
-GKO_REGISTER_OPERATION(scale, csr::scale);
-GKO_REGISTER_OPERATION(inv_scale, csr::inv_scale);
-GKO_REGISTER_OPERATION(add_scaled_identity, csr::add_scaled_identity);
+GKO_REGISTER_OP(csr, convert_to_hybrid);
+GKO_REGISTER_OP(csr, calculate_nonzeros_per_row_in_span);
+GKO_REGISTER_OP(csr, calculate_nonzeros_per_row_in_index_set);
+GKO_REGISTER_OP(csr, compute_submatrix);
+GKO_REGISTER_OP(csr, compute_submatrix_from_index_set);
+GKO_REGISTER_OP(csr, transpose);
+GKO_REGISTER_OP(csr, conj_transpose);
+GKO_REGISTER_OP(csr, inv_symm_permute);
+GKO_REGISTER_OP(csr, row_permute);
+GKO_REGISTER_OP(csr, inv_row_permute);
+GKO_REGISTER_OP(csr, inv_col_permute);
+GKO_REGISTER_OP(csr, inv_nonsymm_permute);
+GKO_REGISTER_OP(csr, inv_symm_scale_permute);
+GKO_REGISTER_OP(csr, row_scale_permute);
+GKO_REGISTER_OP(csr, inv_row_scale_permute);
+GKO_REGISTER_OP(csr, inv_col_scale_permute);
+GKO_REGISTER_OP(csr, inv_nonsymm_scale_permute);
+GKO_REGISTER_OP(components, convert_ptrs_to_sizes);
+GKO_REGISTER_OP(csr, sort_by_column_index);
+GKO_REGISTER_OP(csr, is_sorted_by_column_index);
+GKO_REGISTER_OP(csr, extract_diagonal);
+GKO_REGISTER_OP(components, fill_array);
+GKO_REGISTER_OP(components, convert_precision);
+GKO_REGISTER_OP(components, prefix_sum_nonnegative);
+GKO_REGISTER_OP(components, inplace_absolute_array);
+GKO_REGISTER_OP(components, outplace_absolute_array);
+GKO_REGISTER_OP(csr, scale);
+GKO_REGISTER_OP(csr, inv_scale);
+GKO_REGISTER_OP(csr, add_scaled_identity);
 GKO_REGISTER_OPERATION(check_diagonal_entries,
                        csr::check_diagonal_entries_exist);
-GKO_REGISTER_OPERATION(aos_to_soa, components::aos_to_soa);
+GKO_REGISTER_OP(components, aos_to_soa);
 
 
 }  // anonymous namespace

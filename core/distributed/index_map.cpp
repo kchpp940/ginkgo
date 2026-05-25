@@ -5,15 +5,16 @@
 #include "ginkgo/core/distributed/index_map.hpp"
 
 #include "core/distributed/index_map_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
 namespace index_map_kernels {
 
 
-GKO_REGISTER_OPERATION(build_mapping, index_map::build_mapping);
-GKO_REGISTER_OPERATION(map_to_local, index_map::map_to_local);
-GKO_REGISTER_OPERATION(map_to_global, index_map::map_to_global);
+GKO_REGISTER_OP(index_map, build_mapping);
+GKO_REGISTER_OP(index_map, map_to_local);
+GKO_REGISTER_OP(index_map, map_to_global);
 
 
 }  // namespace index_map_kernels

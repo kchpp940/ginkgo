@@ -19,16 +19,17 @@
 #include "core/distributed/helpers.hpp"
 #include "core/solver/cgs_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
+#include "core/base/kernel_declaration.hpp"
 namespace gko {
 namespace solver {
 namespace cgs {
 namespace {
 
 
-GKO_REGISTER_OPERATION(initialize, cgs::initialize);
-GKO_REGISTER_OPERATION(step_1, cgs::step_1);
-GKO_REGISTER_OPERATION(step_2, cgs::step_2);
-GKO_REGISTER_OPERATION(step_3, cgs::step_3);
+GKO_REGISTER_OP(cgs, initialize);
+GKO_REGISTER_OP(cgs, step_1);
+GKO_REGISTER_OP(cgs, step_2);
+GKO_REGISTER_OP(cgs, step_3);
 
 
 }  // anonymous namespace

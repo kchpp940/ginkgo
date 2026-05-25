@@ -6,6 +6,7 @@
 
 #include "core/base/array_access.hpp"
 #include "core/matrix/csr_kernels.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 namespace gko {
 namespace matrix {
@@ -13,8 +14,8 @@ namespace csr {
 namespace {
 
 
-GKO_REGISTER_OPERATION(build_lookup_offsets, csr::build_lookup_offsets);
-GKO_REGISTER_OPERATION(build_lookup, csr::build_lookup);
+GKO_REGISTER_OP(csr, build_lookup_offsets);
+GKO_REGISTER_OP(csr, build_lookup);
 
 
 }  // namespace
