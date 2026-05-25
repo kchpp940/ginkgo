@@ -93,6 +93,7 @@ target_sources(
         matrix/row_gatherer.cpp
         matrix/scaled_permutation.cpp
         matrix/sellp.cpp
+        matrix/sparse_conversion_pipeline.cpp
         matrix/sparsity_csr.cpp
         multigrid/fixed_coarsening.cpp
         multigrid/pgm.cpp

@@ -146,9 +146,8 @@ std::unique_ptr<Composition<ValueType>> Ic<ValueType, IndexType>::generate(
             *forest, factors.get(), false, tmp));
         ic = factors;
     } else {
-        GKO_RUN_WITH_FALLBACK(
-            exec, ic_factorization::make_sparselib_ic(
-                      local_system_matrix.get()));
+        exec->run(
+            ic_factorization::make_sparselib_ic(local_system_matrix.get()));
         ic = local_system_matrix;
     }
 

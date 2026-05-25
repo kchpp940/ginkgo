@@ -11,6 +11,7 @@
 #include <ginkgo/core/base/utils.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/sparse_conversion_pipeline.hpp>
 
 #include "core/base/allocator.hpp"
 #include "core/base/array_access.hpp"
@@ -208,13 +209,13 @@ template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::convert_to(
     Sellp<next_precision<ValueType>, IndexType>* result) const
 {
-    result->values_ = this->values_;
-    result->col_idxs_ = this->col_idxs_;
-    result->slice_lengths_ = this->slice_lengths_;
-    result->slice_sets_ = this->slice_sets_;
-    result->slice_size_ = this->slice_size_;
-    result->stride_factor_ = this->stride_factor_;
-    result->set_size(this->get_size());
+    conversion::copy_sellp_arrays_and_size<
+        Sellp<next_precision<ValueType>, IndexType>, ValueType,
+        IndexType>(this->values_, this->col_idxs_, this->slice_lengths_,
+                   this->slice_sets_, this->slice_size_, this->stride_factor_,
+                   this->get_size(), &result->values_, &result->col_idxs_,
+                   &result->slice_lengths_, &result->slice_sets_,
+                   &result->slice_size_, &result->stride_factor_, result);
 }
 
 
@@ -222,7 +223,7 @@ template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::move_to(
     Sellp<next_precision<ValueType>, IndexType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 
 
@@ -231,13 +232,13 @@ template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::convert_to(
     Sellp<next_precision<ValueType, 2>, IndexType>* result) const
 {
-    result->values_ = this->values_;
-    result->col_idxs_ = this->col_idxs_;
-    result->slice_lengths_ = this->slice_lengths_;
-    result->slice_sets_ = this->slice_sets_;
-    result->slice_size_ = this->slice_size_;
-    result->stride_factor_ = this->stride_factor_;
-    result->set_size(this->get_size());
+    conversion::copy_sellp_arrays_and_size<
+        Sellp<next_precision<ValueType, 2>, IndexType>, ValueType,
+        IndexType>(this->values_, this->col_idxs_, this->slice_lengths_,
+                   this->slice_sets_, this->slice_size_, this->stride_factor_,
+                   this->get_size(), &result->values_, &result->col_idxs_,
+                   &result->slice_lengths_, &result->slice_sets_,
+                   &result->slice_size_, &result->stride_factor_, result);
 }
 
 
@@ -245,7 +246,7 @@ template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::move_to(
     Sellp<next_precision<ValueType, 2>, IndexType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 #endif
 
@@ -255,13 +256,13 @@ template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::convert_to(
     Sellp<next_precision<ValueType, 3>, IndexType>* result) const
 {
-    result->values_ = this->values_;
-    result->col_idxs_ = this->col_idxs_;
-    result->slice_lengths_ = this->slice_lengths_;
-    result->slice_sets_ = this->slice_sets_;
-    result->slice_size_ = this->slice_size_;
-    result->stride_factor_ = this->stride_factor_;
-    result->set_size(this->get_size());
+    conversion::copy_sellp_arrays_and_size<
+        Sellp<next_precision<ValueType, 3>, IndexType>, ValueType,
+        IndexType>(this->values_, this->col_idxs_, this->slice_lengths_,
+                   this->slice_sets_, this->slice_size_, this->stride_factor_,
+                   this->get_size(), &result->values_, &result->col_idxs_,
+                   &result->slice_lengths_, &result->slice_sets_,
+                   &result->slice_size_, &result->stride_factor_, result);
 }
 
 
@@ -269,7 +270,7 @@ template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::move_to(
     Sellp<next_precision<ValueType, 3>, IndexType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 #endif
 
@@ -277,19 +278,19 @@ void Sellp<ValueType, IndexType>::move_to(
 template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::convert_to(Dense<ValueType>* result) const
 {
-    auto exec = this->get_executor();
-    auto tmp_result = make_temporary_output_clone(exec, result);
-    tmp_result->resize(this->get_size());
-    tmp_result->fill(zero<ValueType>());
-    exec->run(sellp::make_fill_in_dense(this->get_const_device_view(),
-                                        tmp_result->get_device_view()));
+    conversion::convert_sparse_to_dense(
+        this, result,
+        [this](const Dense<ValueType>* tmp_result) {
+            return sellp::make_fill_in_dense(this->get_const_device_view(),
+                                             tmp_result->get_device_view());
+        });
 }
 
 
 template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::move_to(Dense<ValueType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 
 
@@ -321,7 +322,7 @@ void Sellp<ValueType, IndexType>::convert_to(
 template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 
 
@@ -353,7 +354,8 @@ void Sellp<ValueType, IndexType>::read(const device_mat_data& data)
 template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::read(device_mat_data&& data)
 {
-    this->read(data);
+    auto local_data = make_temporary_clone(this->get_executor(), &data);
+    this->read(*local_data);
     data.empty_out();
 }
 
@@ -361,7 +363,8 @@ void Sellp<ValueType, IndexType>::read(device_mat_data&& data)
 template <typename ValueType, typename IndexType>
 void Sellp<ValueType, IndexType>::read(const mat_data& data)
 {
-    this->read(device_mat_data::create_from_host(this->get_executor(), data));
+    conversion::read_from_host_data<Sellp<ValueType, IndexType>, ValueType,
+                                    IndexType>(this, data);
 }
 
 

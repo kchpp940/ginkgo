@@ -15,6 +15,7 @@
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/device_views.hpp>
+#include <ginkgo/core/matrix/sparse_conversion_pipeline.hpp>
 
 #include "core/base/allocator.hpp"
 #include "core/base/array_access.hpp"
@@ -161,11 +162,13 @@ template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::convert_to(
     Ell<next_precision<ValueType>, IndexType>* result) const
 {
-    result->values_ = this->values_;
-    result->col_idxs_ = this->col_idxs_;
-    result->num_stored_elements_per_row_ = this->num_stored_elements_per_row_;
-    result->stride_ = this->stride_;
-    result->set_size(this->get_size());
+    conversion::copy_ell_arrays_and_size<
+        Ell<next_precision<ValueType>, IndexType>, ValueType,
+        IndexType>(this->values_, this->col_idxs_,
+                   this->num_stored_elements_per_row_, this->stride_,
+                   this->get_size(), &result->values_, &result->col_idxs_,
+                   &result->num_stored_elements_per_row_, &result->stride_,
+                   result);
 }
 
 
@@ -173,7 +176,7 @@ template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::move_to(
     Ell<next_precision<ValueType>, IndexType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 
 
@@ -182,11 +185,13 @@ template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::convert_to(
     Ell<next_precision<ValueType, 2>, IndexType>* result) const
 {
-    result->values_ = this->values_;
-    result->col_idxs_ = this->col_idxs_;
-    result->num_stored_elements_per_row_ = this->num_stored_elements_per_row_;
-    result->stride_ = this->stride_;
-    result->set_size(this->get_size());
+    conversion::copy_ell_arrays_and_size<
+        Ell<next_precision<ValueType, 2>, IndexType>, ValueType,
+        IndexType>(this->values_, this->col_idxs_,
+                   this->num_stored_elements_per_row_, this->stride_,
+                   this->get_size(), &result->values_, &result->col_idxs_,
+                   &result->num_stored_elements_per_row_, &result->stride_,
+                   result);
 }
 
 
@@ -194,7 +199,7 @@ template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::move_to(
     Ell<next_precision<ValueType, 2>, IndexType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 #endif
 
@@ -204,11 +209,13 @@ template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::convert_to(
     Ell<next_precision<ValueType, 3>, IndexType>* result) const
 {
-    result->values_ = this->values_;
-    result->col_idxs_ = this->col_idxs_;
-    result->num_stored_elements_per_row_ = this->num_stored_elements_per_row_;
-    result->stride_ = this->stride_;
-    result->set_size(this->get_size());
+    conversion::copy_ell_arrays_and_size<
+        Ell<next_precision<ValueType, 3>, IndexType>, ValueType,
+        IndexType>(this->values_, this->col_idxs_,
+                   this->num_stored_elements_per_row_, this->stride_,
+                   this->get_size(), &result->values_, &result->col_idxs_,
+                   &result->num_stored_elements_per_row_, &result->stride_,
+                   result);
 }
 
 
@@ -216,7 +223,7 @@ template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::move_to(
     Ell<next_precision<ValueType, 3>, IndexType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 #endif
 
@@ -224,19 +231,19 @@ void Ell<ValueType, IndexType>::move_to(
 template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::convert_to(Dense<ValueType>* result) const
 {
-    auto exec = this->get_executor();
-    auto tmp_result = make_temporary_output_clone(exec, result);
-    tmp_result->resize(this->get_size());
-    tmp_result->fill(zero<ValueType>());
-    exec->run(ell::make_fill_in_dense(this->get_const_device_view(),
-                                      tmp_result->get_device_view()));
+    conversion::convert_sparse_to_dense(
+        this, result,
+        [this](const Dense<ValueType>* tmp_result) {
+            return ell::make_fill_in_dense(this->get_const_device_view(),
+                                           tmp_result->get_device_view());
+        });
 }
 
 
 template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::move_to(Dense<ValueType>* result)
 {
-    this->convert_to(result);
+    conversion::move_via_convert(this, result);
 }
 
 
@@ -306,7 +313,8 @@ void Ell<ValueType, IndexType>::read(const device_mat_data& data)
 template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::read(device_mat_data&& data)
 {
-    this->read(data);
+    auto local_data = make_temporary_clone(this->get_executor(), &data);
+    this->read(*local_data);
     data.empty_out();
 }
 
@@ -314,7 +322,8 @@ void Ell<ValueType, IndexType>::read(device_mat_data&& data)
 template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::read(const mat_data& data)
 {
-    this->read(device_mat_data::create_from_host(this->get_executor(), data));
+    conversion::read_from_host_data<Ell<ValueType, IndexType>, ValueType,
+                                    IndexType>(this, data);
 }
 
 

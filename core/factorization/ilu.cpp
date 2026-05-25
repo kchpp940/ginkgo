@@ -129,9 +129,8 @@ std::unique_ptr<Composition<ValueType>> Ilu<ValueType, IndexType>::generate_l_u(
             diag_idxs.get_const_data(), factors.get(), false, tmp));
         ilu = factors;
     } else {
-        GKO_RUN_WITH_FALLBACK(
-            exec, ilu_factorization::make_sparselib_ilu(
-                      local_system_matrix.get()));
+        exec->run(
+            ilu_factorization::make_sparselib_ilu(local_system_matrix.get()));
         ilu = local_system_matrix;
     }
     // Separate L and U factors: nnz

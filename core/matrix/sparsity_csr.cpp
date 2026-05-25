@@ -271,19 +271,19 @@ void SparsityCsr<ValueType, IndexType>::read(const mat_data& data)
 template <typename ValueType, typename IndexType>
 void SparsityCsr<ValueType, IndexType>::write(mat_data& data) const
 {
-    GKO_WITH_MASTER_CLONE(this, tmp, {
-        data = {tmp->get_size(), {}};
+    auto tmp = make_temporary_clone(this->get_executor()->get_master(), this);
 
-        const auto val = tmp->value_.get_const_data()[0];
-        for (size_type row = 0; row < tmp->get_size()[0]; ++row) {
-            const auto start = tmp->row_ptrs_.get_const_data()[row];
-            const auto end = tmp->row_ptrs_.get_const_data()[row + 1];
-            for (auto i = start; i < end; ++i) {
-                const auto col = tmp->col_idxs_.get_const_data()[i];
-                data.nonzeros.emplace_back(row, col, val);
-            }
+    data = {tmp->get_size(), {}};
+
+    const auto val = tmp->value_.get_const_data()[0];
+    for (size_type row = 0; row < tmp->get_size()[0]; ++row) {
+        const auto start = tmp->row_ptrs_.get_const_data()[row];
+        const auto end = tmp->row_ptrs_.get_const_data()[row + 1];
+        for (auto i = start; i < end; ++i) {
+            const auto col = tmp->col_idxs_.get_const_data()[i];
+            data.nonzeros.emplace_back(row, col, val);
         }
-    });
+    }
 }
 
 

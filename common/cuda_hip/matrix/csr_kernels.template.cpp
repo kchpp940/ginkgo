@@ -47,7 +47,6 @@
 #include "core/base/array_access.hpp"
 #include "core/base/index_range.hpp"
 #include "core/base/mixed_precision_types.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"

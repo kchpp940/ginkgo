@@ -25,7 +25,6 @@
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/csr_accessor_helper.hpp"
 #include "core/matrix/csr_builder.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "core/matrix/csr_lookup.hpp"
 #include "reference/components/csr_spgeam.hpp"
 
