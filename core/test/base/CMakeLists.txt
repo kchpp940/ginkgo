@@ -1,6 +1,5 @@
 ginkgo_create_test(abstract_factory)
 ginkgo_create_test(allocator)
-ginkgo_create_test(assembly_strategy)
 ginkgo_create_test(array EXECUTABLE_NAME array_test) # array collides with C++ stdlib header
 ginkgo_create_test(batch_dim)
 ginkgo_create_test(batch_lin_op)

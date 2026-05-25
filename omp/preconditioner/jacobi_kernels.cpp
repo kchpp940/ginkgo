@@ -334,7 +334,8 @@ void generate(std::shared_ptr<const OmpExecutor> exec,
                   storage_scheme,
               array<remove_complex<ValueType>>& conditioning,
               array<precision_reduction>& block_precisions,
-              const array<IndexType>& block_pointers, array<ValueType>& blocks)
+              const array<IndexType>& block_pointers, array<ValueType>& blocks,
+              array<int>& status)
 {
     const auto ptrs = block_pointers.get_const_data();
     const auto prec = block_precisions.get_data();
@@ -349,6 +350,8 @@ void generate(std::shared_ptr<const OmpExecutor> exec,
     array<IndexType> perm_storage{
         exec, static_cast<size_type>(parallel_blocks * max_block_size)};
     array<uint32> pr_descriptor_storage(exec, parallel_blocks);
+    array<int> local_status{exec, num_threads};
+    std::fill_n(local_status.get_data(), num_threads, 0);
 #pragma omp parallel for
     for (size_type g = 0; g < num_blocks; g += group_size) {
         const auto thread_id = omp_get_thread_num();
@@ -377,7 +380,10 @@ void generate(std::shared_ptr<const OmpExecutor> exec,
                 cond[g + b] =
                     compute_inf_norm(block_size, block_size, block, block_size);
             }
-            invert_block(block_size, perm, block, block_size);
+            auto success = invert_block(block_size, perm, block, block_size);
+            if (!success && local_status.get_data()[thread_id] == 0) {
+                local_status.get_data()[thread_id] = 1;  // zero_pivot
+            }
             if (cond) {
                 cond[g + b] *=
                     compute_inf_norm(block_size, block_size, block, block_size);
@@ -432,6 +438,15 @@ void generate(std::shared_ptr<const OmpExecutor> exec,
                         storage_scheme.get_group_offset(g + b)) +
                         storage_scheme.get_block_offset(g + b),
                     storage_scheme.get_stride()));
+        }
+    }
+    // aggregate status across threads
+    auto* status_ptr = status.get_data();
+    *status_ptr = 0;
+    for (int t = 0; t < num_threads; ++t) {
+        if (local_status.get_const_data()[t] != 0) {
+            *status_ptr = local_status.get_const_data()[t];
+            break;
         }
     }
 }

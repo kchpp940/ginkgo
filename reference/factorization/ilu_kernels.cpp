@@ -24,12 +24,15 @@ namespace ilu_factorization {
 
 template <typename ValueType, typename IndexType>
 void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
-                   matrix::Csr<ValueType, IndexType>* m)
+                   matrix::Csr<ValueType, IndexType>* m,
+                   array<int>& status)
 {
     vector<IndexType> diagonals{m->get_size()[0], -1, exec};
     const auto row_ptrs = m->get_const_row_ptrs();
     const auto col_idxs = m->get_const_col_idxs();
     const auto values = m->get_values();
+    auto status_ptr = status.get_data();
+    *status_ptr = 0;  // success
     for (IndexType row = 0; row < static_cast<IndexType>(m->get_size()[0]);
          row++) {
         const auto begin = row_ptrs[row];
@@ -60,6 +63,24 @@ void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
             } else {
                 GKO_ASSERT(diagonals[col] != -1);
                 values[nz] = value / values[diagonals[col]];
+            }
+        }
+    }
+    // check diagonal for issues
+    for (IndexType row = 0; row < static_cast<IndexType>(m->get_size()[0]);
+         row++) {
+        const auto begin = row_ptrs[row];
+        const auto end = row_ptrs[row + 1];
+        for (auto nz = begin; nz < end; nz++) {
+            if (col_idxs[nz] == row) {
+                if (is_zero(values[nz])) {
+                    *status_ptr = 1;  // zero_pivot
+                    return;
+                }
+                if (!is_finite(values[nz]) && *status_ptr == 0) {
+                    *status_ptr = 2;  // overflow
+                }
+                break;
             }
         }
     }

@@ -46,7 +46,8 @@ void generate(std::shared_ptr<const DpcppExecutor> exec,
                   storage_scheme,
               array<remove_complex<ValueType>>& conditioning,
               array<precision_reduction>& block_precisions,
-              const array<IndexType>& block_pointers, array<ValueType>& blocks)
+              const array<IndexType>& block_pointers, array<ValueType>& blocks,
+              array<int>& status)
 {
     components::fill_array(exec, blocks.get_data(), blocks.get_size(),
                            zero<ValueType>());
@@ -59,6 +60,21 @@ void generate(std::shared_ptr<const DpcppExecutor> exec,
         exec, system_matrix, accuracy, blocks.get_data(), storage_scheme,
         conditioning.get_data(), block_precisions.get_data(),
         block_pointers.get_const_data(), num_blocks);
+    // Scan the generated block data for zero / non-finite entries on the host
+    auto status_ptr = status.get_data();
+    *status_ptr = 0;  // success
+    array<ValueType> host_blocks{exec->get_master(), blocks.get_size()};
+    host_blocks.copy_from(exec, blocks);
+    const auto* host_ptr = host_blocks.get_const_data();
+    for (size_type i = 0; i < blocks.get_size(); ++i) {
+        if (is_zero(host_ptr[i])) {
+            *status_ptr = 1;  // zero_pivot
+            return;
+        }
+        if (!is_finite(host_ptr[i]) && *status_ptr == 0) {
+            *status_ptr = 2;  // overflow
+        }
+    }
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(

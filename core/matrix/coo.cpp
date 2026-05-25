@@ -284,14 +284,6 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::convert_to(
     Csr<ValueType, IndexType>* result) const
 {
-    auto strategy = result->get_assembly_strategy();
-    if (strategy != experimental::assembly_strategy::none) {
-        matrix_data<value_type, index_type> data;
-        this->write(data);
-        experimental::apply_assembly_strategy(data, strategy);
-        result->read(data, strategy);
-        return;
-    }
     auto exec = this->get_executor();
     result->set_size(this->get_size());
     result->row_ptrs_.resize_and_reset(this->get_size()[0] + 1);
@@ -308,15 +300,6 @@ void Coo<ValueType, IndexType>::convert_to(
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
 {
-    auto strategy = result->get_assembly_strategy();
-    if (strategy != experimental::assembly_strategy::none) {
-        matrix_data<value_type, index_type> data;
-        this->write(data);
-        this->clear();
-        experimental::apply_assembly_strategy(data, strategy);
-        result->read(data, strategy);
-        return;
-    }
     auto exec = this->get_executor();
     const auto nnz = this->get_num_stored_elements();
     result->set_size(this->get_size());
@@ -362,28 +345,6 @@ void Coo<ValueType, IndexType>::resize(dim<2> new_size, size_type nnz)
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::read(const mat_data& data)
 {
-    this->read(data, assembly_strategy_);
-}
-
-
-template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::read(const device_mat_data& data)
-{
-    this->read(data, assembly_strategy_);
-}
-
-
-template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::read(device_mat_data&& data)
-{
-    this->read(std::move(data), assembly_strategy_);
-}
-
-
-template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::read(const mat_data& data,
-                                     experimental::assembly_strategy strategy)
-{
     auto size = data.size;
     auto exec = this->get_executor();
     this->set_size(size);
@@ -398,37 +359,31 @@ void Coo<ValueType, IndexType>::read(const mat_data& data,
                             data.nonzeros.data()));
     exec->run(
         coo::make_aos_to_soa(*make_temporary_clone(exec, &host_data), view));
-    experimental::apply_assembly_strategy(view, strategy);
 }
 
 
 template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::read(const device_mat_data& data,
-                                     experimental::assembly_strategy strategy)
+void Coo<ValueType, IndexType>::read(const device_mat_data& data)
 {
     this->set_size(data.get_size());
-    device_mat_data local_data{this->get_executor(), data};
-    experimental::apply_assembly_strategy(local_data, strategy);
     // copy the arrays from device matrix data into the arrays of
     // this. Compared to the read(device_mat_data&&) version, the internal
     // arrays keep their current ownership status
-    this->values_ = make_const_array_view(
-        local_data.get_executor(), local_data.get_num_stored_elements(),
-        local_data.get_const_values());
-    this->col_idxs_ = make_const_array_view(
-        local_data.get_executor(), local_data.get_num_stored_elements(),
-        local_data.get_const_col_idxs());
-    this->row_idxs_ = make_const_array_view(
-        local_data.get_executor(), local_data.get_num_stored_elements(),
-        local_data.get_const_row_idxs());
+    this->values_ = make_const_array_view(data.get_executor(),
+                                          data.get_num_stored_elements(),
+                                          data.get_const_values());
+    this->col_idxs_ = make_const_array_view(data.get_executor(),
+                                            data.get_num_stored_elements(),
+                                            data.get_const_col_idxs());
+    this->row_idxs_ = make_const_array_view(data.get_executor(),
+                                            data.get_num_stored_elements(),
+                                            data.get_const_row_idxs());
 }
 
 
 template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::read(device_mat_data&& data,
-                                     experimental::assembly_strategy strategy)
+void Coo<ValueType, IndexType>::read(device_mat_data&& data)
 {
-    experimental::apply_assembly_strategy(data, strategy);
     this->set_size(data.get_size());
     auto arrays = data.empty_out();
     this->values_ = std::move(arrays.values);

@@ -12,7 +12,6 @@
 #if GINKGO_BUILD_MPI
 
 
-#include <ginkgo/core/base/assembly_strategy.hpp>
 #include <ginkgo/core/base/dense_cache.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/base/mpi.hpp>
@@ -409,66 +408,6 @@ public:
             row_partition,
         std::shared_ptr<const Partition<local_index_type, global_index_type>>
             col_partition,
-        assembly_mode assembly_type = assembly_mode::local_only);
-
-    /**
-     * Reads a matrix from the device_matrix_data structure, a global row
-     * partition, and applies the given canonicalization strategy before
-     * building the final matrix.
-     *
-     * @see read_distributed
-     */
-    void read_distributed(
-        const device_matrix_data<value_type, global_index_type>& data,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
-            partition,
-        experimental::assembly_strategy strategy,
-        assembly_mode assembly_type = assembly_mode::local_only);
-
-    /**
-     * Reads a matrix from the matrix_data structure, a global row partition,
-     * and applies the given canonicalization strategy before building the
-     * final matrix.
-     *
-     * @see read_distributed
-     */
-    void read_distributed(
-        const matrix_data<value_type, global_index_type>& data,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
-            partition,
-        experimental::assembly_strategy strategy,
-        assembly_mode assembly_type = assembly_mode::local_only);
-
-    /**
-     * Reads a matrix from the device_matrix_data structure, a global row
-     * partition, a global column partition, and applies the given
-     * canonicalization strategy before building the final matrix.
-     *
-     * @see read_distributed
-     */
-    void read_distributed(
-        const device_matrix_data<value_type, global_index_type>& data,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
-            row_partition,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
-            col_partition,
-        experimental::assembly_strategy strategy,
-        assembly_mode assembly_type = assembly_mode::local_only);
-
-    /**
-     * Reads a matrix from the matrix_data structure, a global row partition,
-     * a global column partition, and applies the given canonicalization
-     * strategy before building the final matrix.
-     *
-     * @see read_distributed
-     */
-    void read_distributed(
-        const matrix_data<value_type, global_index_type>& data,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
-            row_partition,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
-            col_partition,
-        experimental::assembly_strategy strategy,
         assembly_mode assembly_type = assembly_mode::local_only);
 
     /**

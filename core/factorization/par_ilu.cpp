@@ -49,7 +49,8 @@ ParIlu<ValueType, IndexType>::parse(const config::pnode& config,
                                     const config::type_descriptor& td_for_child)
 {
     auto params = factorization::ParIlu<ValueType, IndexType>::build();
-    config::config_check_decorator config_check(config);
+    config::config_check_decorator config_check(
+        config, {"numerical_safety", "diagonal_perturbation"});
     if (auto& obj = config_check.get("iterations")) {
         params.with_iterations(config::get_value<size_type>(obj));
     }
@@ -62,6 +63,26 @@ ParIlu<ValueType, IndexType>::parse(const config::pnode& config,
     if (auto& obj = config_check.get("u_strategy")) {
         params.with_u_strategy(config::get_strategy<matrix_type>(obj));
     }
+    if (auto& obj = config_check.get("numerical_safety")) {
+        auto val = obj.get_string();
+        numerical_safety_policy policy{numerical_safety_policy::strict};
+        if (val == "strict") {
+            policy = numerical_safety_policy::strict;
+        } else if (val == "identity_fallback") {
+            policy = numerical_safety_policy::identity_fallback;
+        } else if (val == "diagonal_perturbation") {
+            policy = numerical_safety_policy::diagonal_perturbation;
+        } else if (val == "diagnose") {
+            policy = numerical_safety_policy::diagnose;
+        } else {
+            GKO_INVALID_CONFIG_VALUE("numerical_safety", val);
+        }
+        params.with_numerical_safety(policy);
+    }
+    if (auto& obj = config_check.get("diagonal_perturbation")) {
+        params.with_diagonal_perturbation(
+            config::get_value<remove_complex<ValueType>>(obj));
+    }
 
     return params;
 }
@@ -72,7 +93,8 @@ std::unique_ptr<Composition<ValueType>>
 ParIlu<ValueType, IndexType>::generate_l_u(
     const std::shared_ptr<const LinOp>& system_matrix, bool skip_sorting,
     std::shared_ptr<typename l_matrix_type::strategy_type> l_strategy,
-    std::shared_ptr<typename u_matrix_type::strategy_type> u_strategy) const
+    std::shared_ptr<typename u_matrix_type::strategy_type> u_strategy,
+    array<int>& status) const
 {
     using CsrMatrix = matrix::Csr<ValueType, IndexType>;
     using CooMatrix = matrix::Coo<ValueType, IndexType>;
@@ -146,7 +168,7 @@ ParIlu<ValueType, IndexType>::generate_l_u(
 
     exec->run(par_ilu_factorization::make_compute_l_u_factors(
         parameters_.iterations, coo_system_matrix_ptr->get_const_device_view(),
-        l_factor.get(), u_factor_transpose));
+        l_factor.get(), u_factor_transpose, status));
 
     // Transpose it again, which is basically a conversion from CSC back to CSR
     // Since the transposed version has the exact same non-zero positions

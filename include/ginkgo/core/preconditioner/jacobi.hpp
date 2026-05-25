@@ -8,11 +8,14 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
+#include <ginkgo/core/base/numerical_safety.hpp>
 #include <ginkgo/core/config/config.hpp>
 #include <ginkgo/core/config/registry.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
+
+#include <limits>
 
 
 namespace gko {
@@ -511,6 +514,27 @@ public:
          */
         remove_complex<value_type> GKO_FACTORY_PARAMETER_SCALAR(
             accuracy, static_cast<remove_complex<value_type>>(1e-1));
+
+        /**
+         * The numerical safety policy used during the generation of the Jacobi
+         * preconditioner.  See gko::numerical_safety_policy for a description of
+         * the available policies.  The default is `strict`, which preserves the
+         * historical behavior of the Jacobi preconditioner.
+         */
+        numerical_safety_policy GKO_FACTORY_PARAMETER_SCALAR(
+            numerical_safety, numerical_safety_policy::strict);
+
+        /**
+         * Amount of diagonal perturbation added to the source matrix before
+         * generating the Jacobi preconditioner when the `numerical_safety`
+         * policy is set to `diagonal_perturbation`.  The value is added to
+         * every diagonal entry of the source matrix.  The default value is
+         * machine epsilon of the underlying value type.
+         */
+        remove_complex<value_type> GKO_FACTORY_PARAMETER_SCALAR(
+            diagonal_perturbation,
+            static_cast<remove_complex<value_type>>(
+                std::numeric_limits<remove_complex<value_type>>::epsilon()));
     };
     GKO_ENABLE_LIN_OP_FACTORY(Jacobi, parameters, Factory);
     GKO_ENABLE_BUILD_METHOD(Factory);
@@ -575,8 +599,66 @@ protected:
         parameters_.block_pointers.set_executor(this->get_executor());
         parameters_.storage_optimization.block_wise.set_executor(
             this->get_executor());
-        this->generate(system_matrix.get(), parameters_.skip_sorting);
+        auto exec = this->get_executor();
+        const auto policy = parameters_.numerical_safety;
+        const auto eps = parameters_.diagonal_perturbation;
+        if (policy == numerical_safety_policy::diagonal_perturbation) {
+            if (const auto csr = std::dynamic_pointer_cast<
+                    const matrix::Csr<value_type, index_type>>(system_matrix)) {
+                auto cloned = share(csr->clone());
+                detail::add_diagonal_perturbation(
+                    cloned.get(),
+                    static_cast<value_type>(eps));
+                auto status = this->generate(cloned.get(), parameters_.skip_sorting);
+                if (is_failure(status) &&
+                    (policy == numerical_safety_policy::identity_fallback ||
+                     policy == numerical_safety_policy::diagnose)) {
+                    emit_numerical_safety_diagnostic(
+                        exec, "preconditioner::Jacobi", policy,
+                        std::string("kernel reported ") + to_string(status) +
+                            " after diagonal perturbation");
+                    this->make_identity_fallback_impl();
+                }
+                return;
+            }
+        }
+        try {
+            auto status = this->generate(system_matrix.get(), parameters_.skip_sorting);
+            if (is_failure(status)) {
+                if (policy == numerical_safety_policy::diagnose) {
+                    emit_numerical_safety_diagnostic(
+                        exec, "preconditioner::Jacobi", policy,
+                        std::string("kernel reported ") + to_string(status));
+                }
+                if (policy == numerical_safety_policy::identity_fallback ||
+                    policy == numerical_safety_policy::diagnose) {
+                    this->make_identity_fallback_impl();
+                    return;
+                }
+                throw NotSupported(__FILE__, __LINE__, __func__,
+                    std::string("preconditioner::Jacobi kernel reported ") +
+                        to_string(status));
+            }
+        } catch (const Error& e) {
+            if (policy == numerical_safety_policy::diagnose) {
+                emit_numerical_safety_diagnostic(
+                    exec, "preconditioner::Jacobi", policy, e.what());
+            }
+            if (policy == numerical_safety_policy::identity_fallback ||
+                policy == numerical_safety_policy::diagnose) {
+                this->make_identity_fallback_impl();
+                return;
+            }
+            throw;
+        }
     }
+
+    /**
+     * Builds an identity Jacobi preconditioner in place.  Used as a fallback
+     * when the numerical safety policy requires returning a non-failing
+     * preconditioner.
+     */
+    void make_identity_fallback_impl();
 
     /**
      * Computes the storage scheme suitable for storing blocks of a given
@@ -628,8 +710,9 @@ protected:
      * @param skip_sorting  determines if the sorting of system_matrix can be
      *                      skipped (therefore, marking that it is already
      *                      sorted)
+     * @return factorization_status indicating success or the first detected issue
      */
-    void generate(const LinOp* system_matrix, bool skip_sorting);
+    factorization_status generate(const LinOp* system_matrix, bool skip_sorting);
 
     /**
      * Detects the diagonal blocks and allocates the memory needed to store the

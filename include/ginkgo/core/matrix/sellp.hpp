@@ -7,7 +7,6 @@
 
 
 #include <ginkgo/core/base/array.hpp>
-#include <ginkgo/core/base/assembly_strategy.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/matrix/device_views.hpp>
 
@@ -133,34 +132,6 @@ public:
     void read(const device_mat_data& data) override;
 
     void read(device_mat_data&& data) override;
-
-    void read(const mat_data& data,
-              experimental::assembly_strategy strategy);
-
-    void read(const device_mat_data& data,
-              experimental::assembly_strategy strategy);
-
-    void read(device_mat_data&& data,
-              experimental::assembly_strategy strategy);
-
-    /**
-     * Returns the assembly strategy used by this matrix when reading raw
-     * input data (via `read`) without an explicit strategy argument.
-     */
-    experimental::assembly_strategy get_assembly_strategy() const noexcept
-    {
-        return assembly_strategy_;
-    }
-
-    /**
-     * Sets the assembly strategy used by default when reading raw input
-     * data.  This strategy is applied by the `read` overloads that do not
-     * take an explicit strategy argument.
-     */
-    void set_assembly_strategy(experimental::assembly_strategy strategy) noexcept
-    {
-        assembly_strategy_ = strategy;
-    }
 
     void write(mat_data& data) const override;
 
@@ -428,8 +399,6 @@ private:
     array<size_type> slice_sets_;
     size_type slice_size_;
     size_type stride_factor_;
-    experimental::assembly_strategy assembly_strategy_{
-        experimental::assembly_strategy::none};
 };
 
 

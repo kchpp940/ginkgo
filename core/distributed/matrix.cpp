@@ -305,22 +305,6 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
         col_partition,
     assembly_mode assembly_type)
 {
-    this->read_distributed(data, row_partition, col_partition,
-                           experimental::assembly_strategy::none,
-                           assembly_type);
-}
-
-
-template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
-void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
-    const device_matrix_data<value_type, global_index_type>& data,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
-        row_partition,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
-        col_partition,
-    experimental::assembly_strategy strategy,
-    assembly_mode assembly_type)
-{
     const auto comm = this->get_communicator();
     GKO_ASSERT_EQ(data.get_size()[0], row_partition->get_size());
     GKO_ASSERT_EQ(data.get_size()[1], col_partition->get_size());
@@ -340,20 +324,6 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
                                                       GlobalIndexType>(
             this->get_communicator(), data, row_partition);
         all_data_ptr = &assembled_data;
-    }
-
-    // Apply the canonicalization strategy to the global data BEFORE splitting
-    // into diagonal and off-diagonal blocks.  This ensures that duplicate
-    // entries whose (row, column) might straddle the diag/off-diag boundary
-    // are merged as a whole -- the alternative of applying the strategy only
-    // after the split would silently drop such cross-boundary duplicates.
-    device_matrix_data<value_type, global_index_type> normalized_data{exec};
-    if (experimental::any(strategy)) {
-        normalized_data =
-            device_matrix_data<value_type, global_index_type>{exec,
-                                                              *all_data_ptr};
-        experimental::apply_assembly_strategy(normalized_data, strategy);
-        all_data_ptr = &normalized_data;
     }
 
     // set up LinOp sizes
@@ -397,9 +367,6 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
         exec, dim<2>{num_local_rows, imap_.get_remote_global_idxs().get_size()},
         std::move(off_diag_row_idxs), std::move(off_diag_col_idxs),
         std::move(off_diag_values)};
-    // Canonicalization has already been applied to the global data before
-    // the diag/off-diag split, so the local blocks are handed directly to
-    // the concrete matrix format.
     as<ReadableFromMatrixData<ValueType, LocalIndexType>>(this->diag_mtx_)
         ->read(std::move(diag_data));
     as<ReadableFromMatrixData<ValueType, LocalIndexType>>(this->off_diag_mtx_)
@@ -422,54 +389,24 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
         col_partition,
     assembly_mode assembly_type)
 {
-    this->read_distributed(data, row_partition, col_partition,
-                           experimental::assembly_strategy::none,
-                           assembly_type);
+    return this->read_distributed(
+        device_matrix_data<value_type, global_index_type>::create_from_host(
+            this->get_executor(), data),
+        row_partition, col_partition, assembly_type);
 }
 
 
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
-    const matrix_data<value_type, global_index_type>& data,
+    const matrix_data<ValueType, global_index_type>& data,
     std::shared_ptr<const Partition<local_index_type, global_index_type>>
-        row_partition,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
-        col_partition,
-    experimental::assembly_strategy strategy,
+        partition,
     assembly_mode assembly_type)
 {
     return this->read_distributed(
         device_matrix_data<value_type, global_index_type>::create_from_host(
             this->get_executor(), data),
-        row_partition, col_partition, strategy, assembly_type);
-}
-
-
-template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
-void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
-    const matrix_data<value_type, global_index_type>& data,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
-        partition,
-    assembly_mode assembly_type)
-{
-    this->read_distributed(data, partition,
-                           experimental::assembly_strategy::none,
-                           assembly_type);
-}
-
-
-template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
-void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
-    const matrix_data<value_type, global_index_type>& data,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
-        partition,
-    experimental::assembly_strategy strategy,
-    assembly_mode assembly_type)
-{
-    return this->read_distributed(
-        device_matrix_data<value_type, global_index_type>::create_from_host(
-            this->get_executor(), data),
-        partition, partition, strategy, assembly_type);
+        partition, partition, assembly_type);
 }
 
 
@@ -480,22 +417,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
         partition,
     assembly_mode assembly_type)
 {
-    this->read_distributed(data, partition,
-                           experimental::assembly_strategy::none,
-                           assembly_type);
-}
-
-
-template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
-void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
-    const device_matrix_data<value_type, global_index_type>& data,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
-        partition,
-    experimental::assembly_strategy strategy,
-    assembly_mode assembly_type)
-{
-    return this->read_distributed(data, partition, partition, strategy,
-                                  assembly_type);
+    return this->read_distributed(data, partition, partition, assembly_type);
 }
 
 

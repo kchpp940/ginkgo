@@ -62,7 +62,8 @@ Jacobi<ValueType, IndexType>::parse(const config::pnode& config,
                                     const config::type_descriptor& td_for_child)
 {
     auto params = preconditioner::Jacobi<ValueType, IndexType>::build();
-    config::config_check_decorator config_check(config);
+    config::config_check_decorator config_check(
+        config, {"numerical_safety", "diagonal_perturbation"});
     if (auto& obj = config_check.get("max_block_size")) {
         params.with_max_block_size(config::get_value<uint32>(obj));
     }
@@ -90,6 +91,26 @@ Jacobi<ValueType, IndexType>::parse(const config::pnode& config,
     }
     if (auto& obj = config_check.get("aggregate_l1")) {
         params.with_aggregate_l1(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("numerical_safety")) {
+        auto val = obj.get_string();
+        numerical_safety_policy policy{numerical_safety_policy::strict};
+        if (val == "strict") {
+            policy = numerical_safety_policy::strict;
+        } else if (val == "identity_fallback") {
+            policy = numerical_safety_policy::identity_fallback;
+        } else if (val == "diagonal_perturbation") {
+            policy = numerical_safety_policy::diagonal_perturbation;
+        } else if (val == "diagnose") {
+            policy = numerical_safety_policy::diagnose;
+        } else {
+            GKO_INVALID_CONFIG_VALUE("numerical_safety", val);
+        }
+        params.with_numerical_safety(policy);
+    }
+    if (auto& obj = config_check.get("diagonal_perturbation")) {
+        params.with_diagonal_perturbation(
+            config::get_value<remove_complex<ValueType>>(obj));
     }
 
     return params;
@@ -335,8 +356,8 @@ void Jacobi<ValueType, IndexType>::detect_blocks(
 
 
 template <typename ValueType, typename IndexType>
-void Jacobi<ValueType, IndexType>::generate(const LinOp* system_matrix,
-                                            bool skip_sorting)
+factorization_status Jacobi<ValueType, IndexType>::generate(
+    const LinOp* system_matrix, bool skip_sorting)
 {
     GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
     using csr_type = matrix::Csr<ValueType, IndexType>;
@@ -367,6 +388,10 @@ void Jacobi<ValueType, IndexType>::generate(const LinOp* system_matrix,
         this->blocks_ = array<ValueType>(exec, temp.get_size());
         exec->run(jacobi::make_invert_diagonal(temp, this->blocks_));
         this->num_blocks_ = diag_vt->get_size()[0];
+        // check scalar diagonal for issues
+        return ::gko::detail::detect_dense_diagonal_issues(
+            this->blocks_.get_size(), this->blocks_.get_const_data(),
+            parameters_.diagonal_perturbation);
     } else {
         auto csr_mtx = share(convert_to_with_sorting<csr_type>(
             exec, system_matrix, skip_sorting));
@@ -405,11 +430,47 @@ void Jacobi<ValueType, IndexType>::generate(const LinOp* system_matrix,
             precisions = std::move(tmp);
             conditioning_.resize_and_reset(num_blocks_);
         }
+        array<int> kernel_status(exec, {0});
         exec->run(jacobi::make_generate(
             csr_mtx.get(), num_blocks_, parameters_.max_block_size,
             parameters_.accuracy, storage_scheme_, conditioning_, precisions,
-            parameters_.block_pointers, blocks_));
+            parameters_.block_pointers, blocks_, kernel_status));
+        auto status_val = kernel_status.get_const_data()[0];
+        if (status_val == 0) {
+            return factorization_status::success;
+        } else if (status_val == 1) {
+            return factorization_status::zero_pivot;
+        } else {
+            return factorization_status::unknown_failure;
+        }
     }
+}
+
+
+template <typename ValueType, typename IndexType>
+void Jacobi<ValueType, IndexType>::make_identity_fallback_impl()
+{
+    const auto size = this->get_size()[0];
+    auto exec = this->get_executor();
+    // Reset any existing block information to represent an identity
+    // preconditioner with 1x1 blocks on the diagonal.
+    parameters_.block_pointers.resize_and_reset(size + 1);
+    auto ptrs = parameters_.block_pointers.get_data();
+    for (size_type i = 0; i <= size; ++i) {
+        ptrs[i] = static_cast<index_type>(i);
+    }
+    // Force max_block_size to 1 so the apply paths use the scalar kernels.
+    parameters_.max_block_size = 1u;
+    storage_scheme_ = this->compute_storage_scheme(
+        parameters_.max_block_size, parameters_.max_block_stride);
+    blocks_.resize_and_reset(
+        storage_scheme_.compute_storage_space(size));
+    conditioning_.resize_and_reset(size);
+    auto bdata = blocks_.get_data();
+    for (size_type i = 0; i < size; ++i) {
+        bdata[i] = one<value_type>();
+    }
+    num_blocks_ = size;
 }
 
 

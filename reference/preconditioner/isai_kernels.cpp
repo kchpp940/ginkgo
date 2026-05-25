@@ -50,7 +50,8 @@ void generic_generate(std::shared_ptr<const DefaultExecutor> exec,
                       const matrix::Csr<ValueType, IndexType>* mtx,
                       matrix::Csr<ValueType, IndexType>* inverse_mtx,
                       IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs,
-                      Callable direct_solve, bool tri)
+                      Callable direct_solve, bool tri,
+                      array<int>& status)
 {
     /*
     Consider: aiM := inverse_mtx; M := mtx
@@ -84,6 +85,8 @@ void generic_generate(std::shared_ptr<const DefaultExecutor> exec,
     IndexType excess_rhs_begin{};
     // stores the next free non-zero index in the excess system
     IndexType excess_nz_begin{};
+    auto status_ptr = status.get_data();
+    *status_ptr = 0;  // success
 
     for (size_type row = 0; row < num_rows; ++row) {
         const auto i_begin = i_row_ptrs[row];
@@ -169,6 +172,24 @@ void generic_generate(std::shared_ptr<const DefaultExecutor> exec,
     }
     excess_rhs_ptrs[num_rows] = excess_rhs_begin;
     excess_nz_ptrs[num_rows] = excess_nz_begin;
+
+    // check inverse diagonal for issues
+    for (size_type row = 0; row < num_rows; ++row) {
+        const auto begin = i_row_ptrs[row];
+        const auto end = i_row_ptrs[row + 1];
+        for (auto nz = begin; nz < end; ++nz) {
+            if (i_cols[nz] == row) {
+                if (is_zero(i_vals[nz])) {
+                    *status_ptr = 1;  // zero_pivot
+                    return;
+                }
+                if (!is_finite(i_vals[nz]) && *status_ptr == 0) {
+                    *status_ptr = 2;  // overflow
+                }
+                break;
+            }
+        }
+    }
 }
 
 
@@ -177,7 +198,8 @@ void generate_tri_inverse(std::shared_ptr<const DefaultExecutor> exec,
                           const matrix::Csr<ValueType, IndexType>* mtx,
                           matrix::Csr<ValueType, IndexType>* inverse_mtx,
                           IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs,
-                          bool lower)
+                          bool lower,
+                          array<int>& status)
 {
     auto trs_solve =
         [lower](const range<accessor::row_major<ValueType, 2>> trisystem,
@@ -216,7 +238,7 @@ void generate_tri_inverse(std::shared_ptr<const DefaultExecutor> exec,
         };
 
     generic_generate(exec, mtx, inverse_mtx, excess_rhs_ptrs, excess_nz_ptrs,
-                     trs_solve, true);
+                     trs_solve, true, status);
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
@@ -253,7 +275,8 @@ void generate_general_inverse(std::shared_ptr<const DefaultExecutor> exec,
                               const matrix::Csr<ValueType, IndexType>* mtx,
                               matrix::Csr<ValueType, IndexType>* inverse_mtx,
                               IndexType* excess_rhs_ptrs,
-                              IndexType* excess_nz_ptrs, bool spd)
+                              IndexType* excess_nz_ptrs, bool spd,
+                              array<int>& status)
 {
     using std::swap;
     auto general_solve = [spd](const range<accessor::row_major<ValueType, 2>>
@@ -311,7 +334,7 @@ void generate_general_inverse(std::shared_ptr<const DefaultExecutor> exec,
     };
 
     generic_generate(exec, mtx, inverse_mtx, excess_rhs_ptrs, excess_nz_ptrs,
-                     general_solve, false);
+                     general_solve, false, status);
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(

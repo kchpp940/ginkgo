@@ -51,7 +51,8 @@ Ilu<ValueType, IndexType>::parse(const config::pnode& config,
                                  const config::type_descriptor& td_for_child)
 {
     auto params = factorization::Ilu<ValueType, IndexType>::build();
-    config::config_check_decorator config_check(config);
+    config::config_check_decorator config_check(
+        config, {"numerical_safety", "diagonal_perturbation"});
     if (auto& obj = config_check.get("l_strategy")) {
         params.with_l_strategy(config::get_strategy<matrix_type>(obj));
     }
@@ -71,6 +72,26 @@ Ilu<ValueType, IndexType>::parse(const config::pnode& config,
         } else {
             GKO_INVALID_CONFIG_VALUE("algorithm", str);
         }
+    }
+    if (auto& obj = config_check.get("numerical_safety")) {
+        auto val = obj.get_string();
+        numerical_safety_policy policy{numerical_safety_policy::strict};
+        if (val == "strict") {
+            policy = numerical_safety_policy::strict;
+        } else if (val == "identity_fallback") {
+            policy = numerical_safety_policy::identity_fallback;
+        } else if (val == "diagonal_perturbation") {
+            policy = numerical_safety_policy::diagonal_perturbation;
+        } else if (val == "diagnose") {
+            policy = numerical_safety_policy::diagnose;
+        } else {
+            GKO_INVALID_CONFIG_VALUE("numerical_safety", val);
+        }
+        params.with_numerical_safety(policy);
+    }
+    if (auto& obj = config_check.get("diagonal_perturbation")) {
+        params.with_diagonal_perturbation(
+            config::get_value<remove_complex<ValueType>>(obj));
     }
     return params;
 }
@@ -130,9 +151,12 @@ std::unique_ptr<Composition<ValueType>> Ilu<ValueType, IndexType>::generate_l_u(
             diag_idxs.get_const_data(), factors.get(), false, tmp));
         ilu = factors;
     } else {
-        exec->run(
-            ilu_factorization::make_sparselib_ilu(local_system_matrix.get()));
+        array<int> kernel_status(exec, {0});
+        exec->run(ilu_factorization::make_sparselib_ilu(
+            local_system_matrix.get(), kernel_status));
         ilu = local_system_matrix;
+        // for the non-reference syncfree path the kernel_status is not yet
+        // used; keep success as default
     }
     // Separate L and U factors: nnz
     const auto matrix_size = ilu->get_size();

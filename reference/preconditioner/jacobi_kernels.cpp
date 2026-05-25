@@ -319,12 +319,15 @@ void generate(std::shared_ptr<const DefaultExecutor> exec,
                   storage_scheme,
               array<remove_complex<ValueType>>& conditioning,
               array<precision_reduction>& block_precisions,
-              const array<IndexType>& block_pointers, array<ValueType>& blocks)
+              const array<IndexType>& block_pointers, array<ValueType>& blocks,
+              array<int>& status)
 {
     const auto ptrs = block_pointers.get_const_data();
     const auto prec = block_precisions.get_data();
     const auto group_size = storage_scheme.get_group_size();
     const auto cond = conditioning.get_data();
+    auto status_ptr = status.get_data();
+    *status_ptr = 0;  // success
     for (size_type g = 0; g < num_blocks; g += group_size) {
         vector<array<ValueType>> block(group_size, {}, exec);
         vector<array<IndexType>> perm(group_size, {}, exec);
@@ -346,8 +349,12 @@ void generate(std::shared_ptr<const DefaultExecutor> exec,
                     compute_inf_norm(block_size, block_size,
                                      block[b].get_const_data(), block_size);
             }
-            invert_block(block_size, perm[b].get_data(), block[b].get_data(),
-                         block_size);
+            auto success = invert_block(
+                block_size, perm[b].get_data(), block[b].get_data(),
+                block_size);
+            if (!success && *status_ptr == 0) {
+                *status_ptr = 1;  // zero_pivot or singular_block
+            }
             if (cond) {
                 cond[g + b] *=
                     compute_inf_norm(block_size, block_size,

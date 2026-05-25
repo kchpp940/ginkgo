@@ -96,7 +96,8 @@ Isai<IsaiType, ValueType, IndexType>::parse(
 {
     auto params = preconditioner::Isai<IsaiType, ValueType, IndexType>::build();
     // isai_type is allowed to select the instantiation.
-    config::config_check_decorator config_check(config, {"isai_type"});
+    config::config_check_decorator config_check(
+        config, {"isai_type", "numerical_safety", "diagonal_perturbation"});
     if (auto& obj = config_check.get("skip_sorting")) {
         params.with_skip_sorting(config::get_value<bool>(obj));
     }
@@ -115,6 +116,26 @@ Isai<IsaiType, ValueType, IndexType>::parse(
         params.with_excess_solver_reduction(
             config::get_value<remove_complex<ValueType>>(obj));
     }
+    if (auto& obj = config_check.get("numerical_safety")) {
+        auto val = obj.get_string();
+        numerical_safety_policy policy{numerical_safety_policy::strict};
+        if (val == "strict") {
+            policy = numerical_safety_policy::strict;
+        } else if (val == "identity_fallback") {
+            policy = numerical_safety_policy::identity_fallback;
+        } else if (val == "diagonal_perturbation") {
+            policy = numerical_safety_policy::diagonal_perturbation;
+        } else if (val == "diagnose") {
+            policy = numerical_safety_policy::diagnose;
+        } else {
+            GKO_INVALID_CONFIG_VALUE("numerical_safety", val);
+        }
+        params.with_numerical_safety(policy);
+    }
+    if (auto& obj = config_check.get("diagonal_perturbation")) {
+        params.with_diagonal_perturbation(
+            config::get_value<remove_complex<ValueType>>(obj));
+    }
 
     return params;
 }
@@ -122,7 +143,8 @@ Isai<IsaiType, ValueType, IndexType>::parse(
 template <isai_type IsaiType, typename ValueType, typename IndexType>
 void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
     std::shared_ptr<const LinOp> input, bool skip_sorting, int power,
-    IndexType excess_limit, remove_complex<ValueType> excess_solver_reduction)
+    IndexType excess_limit, remove_complex<ValueType> excess_solver_reduction,
+    array<int>& kernel_status)
 {
     using Dense = matrix::Dense<ValueType>;
     using LowerTrs = solver::LowerTrs<ValueType, IndexType>;
@@ -175,11 +197,11 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
     if (is_general || is_spd) {
         exec->run(isai::make_generate_general_inverse(
             to_invert.get(), inverted.get(), excess_block_ptrs.get_data(),
-            excess_row_ptrs_full.get_data(), is_spd));
+            excess_row_ptrs_full.get_data(), is_spd, kernel_status));
     } else {
         exec->run(isai::make_generate_tri_inverse(
             to_invert.get(), inverted.get(), excess_block_ptrs.get_data(),
-            excess_row_ptrs_full.get_data(), is_lower));
+            excess_row_ptrs_full.get_data(), is_lower, kernel_status));
     }
 
     auto host_excess_block_ptrs_array =

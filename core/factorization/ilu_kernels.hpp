@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/factorization/ilu.hpp>
@@ -22,7 +23,8 @@ namespace kernels {
 
 #define GKO_DECLARE_ILU_SPARSELIB_ILU_KERNEL(ValueType, IndexType)  \
     void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec, \
-                       matrix::Csr<ValueType, IndexType>* system_matrix)
+                       matrix::Csr<ValueType, IndexType>* system_matrix, \
+                       array<int>& status)
 
 
 #define GKO_DECLARE_ALL_AS_TEMPLATES                  \
