@@ -10,6 +10,7 @@
 
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
+#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {

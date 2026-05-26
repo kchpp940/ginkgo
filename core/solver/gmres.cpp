@@ -23,6 +23,7 @@
 #include "core/mpi/mpi_op.hpp"
 #include "core/solver/common_gmres_kernels.hpp"
 #include "core/solver/gmres_kernels.hpp"
+#include "core/solver/krylov_workspace.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 #include "core/base/kernel_declaration.hpp"
 
@@ -332,26 +333,43 @@ void Gmres<ValueType>::apply_dense_impl(const VectorType* dense_b,
     using LocalVector = matrix::Dense<typename Vector::value_type>;
     using NormVector = typename LocalVector::absolute_type;
     using ws = workspace_traits<Gmres>;
+    using SolverBase = EnablePreconditionedIterativeSolver<ValueType, Gmres<ValueType>>;
+    using Context = detail::KrylovSolverContext<SolverBase, ValueType, VectorType>;
 
     constexpr uint8 RelativeStoppingId{1};
 
-    auto exec = this->get_executor();
-    this->setup_workspace();
+    Context ctx{const_cast<SolverBase*>(static_cast<const SolverBase*>(this)),
+                this->get_executor(),
+                dense_b, dense_x,
+                detail::CommonWorkspaceIds{ws::one, ws::minus_one,
+                                           ws::stop, ws::tmp},
+                [this, dense_b, dense_x](
+                    int iter, const LinOp* r, const LinOp* residual_norm,
+                    const LinOp* implicit_sq,
+                    const array<stopping_status>* status, bool stopped) {
+                    this->template log<log::Logger::iteration_complete>(
+                        this, dense_b, dense_x, iter, r, residual_norm,
+                        implicit_sq, status, stopped);
+                }};
+
     const auto is_flexible = this->get_parameters().flexible;
     const auto num_rows = this->get_size()[0];
     const auto local_num_rows =
         ::gko::detail::get_local(dense_b)->get_size()[0];
-    const auto num_rhs = dense_b->get_size()[1];
+    const auto num_rhs = ctx.num_rhs();
     const auto krylov_dim = this->get_krylov_dim();
-    GKO_SOLVER_VECTOR(residual, dense_b);
-    GKO_SOLVER_VECTOR(preconditioned_vector, dense_b);
+
+    // GMRES-specific workspace allocation
+    auto residual = ctx.make_vector(ws::residual, dense_b);
+    auto preconditioned_vector = ctx.make_vector(ws::preconditioned_vector, dense_b);
     // TODO: check whether it can be empty when it is flexible GMRES
-    auto krylov_bases = this->create_workspace_op_with_type_of(
-        ws::krylov_bases, dense_b, dim<2>{num_rows * (krylov_dim + 1), num_rhs},
+    auto krylov_bases = ctx.make_vector_with_size(
+        ws::krylov_bases, dense_b,
+        dim<2>{num_rows * (krylov_dim + 1), num_rhs},
         dim<2>{local_num_rows * (krylov_dim + 1), num_rhs});
     VectorType* preconditioned_krylov_bases = nullptr;
     if (is_flexible) {
-        preconditioned_krylov_bases = this->create_workspace_op_with_type_of(
+        preconditioned_krylov_bases = ctx.make_vector_with_size(
             ws::preconditioned_krylov_bases, dense_b,
             dim<2>{num_rows * (krylov_dim + 1), num_rhs},
             dim<2>{local_num_rows * (krylov_dim + 1), num_rhs});
@@ -366,73 +384,64 @@ void Gmres<ValueType>::apply_dense_impl(const VectorType* dense_b,
     // (krylov_dim) x ((krylov_dim + 1) * num_rhs), where the (i,j)th
     // entry is associated with the ith iteration and the (j/num_rhs)th
     // Krylov basis vector, for the (j % num_rhs)th RHS vector.
-    auto hessenberg = this->template create_workspace_op<LocalVector>(
+    auto hessenberg = ctx.template make_op<LocalVector>(
         ws::hessenberg, dim<2>{krylov_dim, (krylov_dim + 1) * num_rhs});
     // Because the auxiliary Hessenberg workspace only ever stores one
     // iteration of data at a time, we store it in the "logical" layout
     // from the start.
     LocalVector* hessenberg_aux = nullptr;
     if (this->parameters_.ortho_method == gmres::ortho_method::cgs2) {
-        hessenberg_aux = this->template create_workspace_op<LocalVector>(
+        hessenberg_aux = ctx.template make_op<LocalVector>(
             ws::hessenberg_aux, dim<2>{(krylov_dim + 1), num_rhs});
     }
-    auto givens_sin = this->template create_workspace_op<LocalVector>(
+    auto givens_sin = ctx.template make_op<LocalVector>(
         ws::givens_sin, dim<2>{krylov_dim, num_rhs});
-    auto givens_cos = this->template create_workspace_op<LocalVector>(
+    auto givens_cos = ctx.template make_op<LocalVector>(
         ws::givens_cos, dim<2>{krylov_dim, num_rhs});
     auto residual_norm_collection =
-        this->template create_workspace_op<LocalVector>(
+        ctx.template make_op<LocalVector>(
             ws::residual_norm_collection, dim<2>{krylov_dim + 1, num_rhs});
-    auto residual_norm = this->template create_workspace_op<NormVector>(
+    auto residual_norm = ctx.template make_op<NormVector>(
         ws::residual_norm, dim<2>{1, num_rhs});
-    auto y = this->template create_workspace_op<LocalVector>(
+    auto y = ctx.template make_op<LocalVector>(
         ws::y, dim<2>{krylov_dim, num_rhs});
     // next_krylov_norm_tmp is only required for complex types to move real
     // values into a complex matrix
-    auto next_krylov_norm_tmp = this->template create_workspace_op<NormVector>(
+    auto next_krylov_norm_tmp = ctx.template make_op<NormVector>(
         ws::next_krylov_norm_tmp,
         dim<2>{1, is_complex_s<ValueType>::value ? num_rhs : 0});
 
-    GKO_SOLVER_VECTOR(before_preconditioner, dense_x);
-    GKO_SOLVER_VECTOR(after_preconditioner, dense_x);
+    auto before_preconditioner = ctx.make_vector(ws::before_preconditioner, dense_x);
+    auto after_preconditioner = ctx.make_vector(ws::after_preconditioner, dense_x);
 
-    GKO_SOLVER_ONE_MINUS_ONE();
-
-    bool one_changed{};
-    GKO_SOLVER_STOP_REDUCTION_ARRAYS();
-    auto& final_iter_nums = this->template create_workspace_array<size_type>(
+    auto& final_iter_nums = ctx.template make_array<size_type>(
         ws::final_iter_nums, num_rhs);
 
     // Initialization
     // residual = dense_b
     // givens_sin = givens_cos = 0
     // reset stop status
-    exec->run(gmres::make_initialize(
-        gko::detail::get_local(dense_b)->get_const_device_view(),
+    ctx.exec()->run(gmres::make_initialize(
+        gko::detail::get_local(ctx.dense_b())->get_const_device_view(),
         gko::detail::get_local(residual)->get_device_view(),
         givens_sin->get_device_view(), givens_cos->get_device_view(),
-        stop_status.get_data()));
-    // residual = residual - Ax
-    this->get_system_matrix()->apply(neg_one_op, dense_x, one_op, residual);
+        ctx.stop_status().get_data()));
+    ctx.compute_initial_residual(residual);
 
     // residual_norm = norm(residual)
-    residual->compute_norm2(residual_norm, reduction_tmp);
+    residual->compute_norm2(residual_norm, ctx.reduction_tmp());
     // residual_norm_collection = {residual_norm, unchanged}
     // krylov_bases(:, 1) = residual / residual_norm
     // final_iter_nums = {0, ..., 0}
-    exec->run(gmres::make_restart(
+    ctx.exec()->run(gmres::make_restart(
         gko::detail::get_local(residual)->get_const_device_view(),
         residual_norm->get_const_device_view(),
         residual_norm_collection->get_device_view(),
         gko::detail::get_local(krylov_bases)->get_device_view(),
         final_iter_nums.get_data()));
 
-    auto stop_criterion = this->get_stop_criterion_factory()->generate(
-        this->get_system_matrix(),
-        std::shared_ptr<const LinOp>(dense_b, [](const LinOp*) {}), dense_x,
-        residual);
+    ctx.set_stop_criterion(ctx.generate_stop_criterion(residual));
 
-    int total_iter = -1;
     size_type restart_iter = 0;
 
     /* Memory movement summary for average iteration with krylov_dim d:
@@ -453,166 +462,131 @@ void Gmres<ValueType>::apply_dense_impl(const VectorType* dense_b,
      *       1x norm2               n
      *       1x scal               2n
      */
-    while (true) {
-        ++total_iter;
-        bool all_stopped =
-            stop_criterion->update()
-                .num_iterations(total_iter)
-                .residual(residual)
-                .residual_norm(residual_norm)
-                .solution(dense_x)
-                .check(RelativeStoppingId, false, &stop_status, &one_changed);
-        this->template log<log::Logger::iteration_complete>(
-            this, dense_b, dense_x, total_iter, residual, residual_norm,
-            nullptr, &stop_status, all_stopped);
-        if (all_stopped) {
-            break;
-        }
+    ctx.run_explicit_norm_loop(
+        RelativeStoppingId, residual, residual_norm, [&](int /*total_iter*/) {
+            if (restart_iter == krylov_dim) {
+                // Restart
+                // Solve upper triangular.
+                // y = hessenberg \ residual_norm_collection
+                ctx.exec()->run(gmres::make_solve_krylov(
+                    residual_norm_collection->get_const_device_view(),
+                    hessenberg->get_const_device_view(), y->get_device_view(),
+                    final_iter_nums.get_const_data(),
+                    ctx.stop_status().get_const_data()));
+                // before_preconditioner = krylov_bases * y
+                ctx.exec()->run(gmres::make_multi_axpy(
+                    gko::detail::get_local(krylov_bases)->get_const_device_view(),
+                    y->get_const_device_view(),
+                    gko::detail::get_local(before_preconditioner)
+                        ->get_device_view(),
+                    final_iter_nums.get_const_data(),
+                    ctx.stop_status().get_data()));
 
-        if (restart_iter == krylov_dim) {
-            // Restart
-            // Solve upper triangular.
-            // y = hessenberg \ residual_norm_collection
-            exec->run(gmres::make_solve_krylov(
-                residual_norm_collection->get_const_device_view(),
-                hessenberg->get_const_device_view(), y->get_device_view(),
-                final_iter_nums.get_const_data(),
-                stop_status.get_const_data()));
-            // before_preconditioner = krylov_bases * y
-            exec->run(gmres::make_multi_axpy(
-                gko::detail::get_local(krylov_bases)->get_const_device_view(),
-                y->get_const_device_view(),
-                gko::detail::get_local(before_preconditioner)
-                    ->get_device_view(),
-                final_iter_nums.get_const_data(), stop_status.get_data()));
+                // x = x + get_preconditioner() * before_preconditioner
+                this->get_preconditioner()->apply(before_preconditioner,
+                                                  after_preconditioner);
+                ctx.dense_x()->add_scaled(ctx.one_op(), after_preconditioner);
+                // residual = dense_b
+                residual->copy_from(ctx.dense_b());
+                // residual = residual - Ax
+                ctx.compute_initial_residual(residual);
+                // residual_norm = norm(residual)
+                residual->compute_norm2(residual_norm, ctx.reduction_tmp());
+                // residual_norm_collection = {residual_norm, unchanged}
+                // krylov_bases(:, 1) = residual / residual_norm
+                // final_iter_nums = {0, ..., 0}
+                ctx.exec()->run(gmres::make_restart(
+                    gko::detail::get_local(residual)->get_const_device_view(),
+                    residual_norm->get_const_device_view(),
+                    residual_norm_collection->get_device_view(),
+                    gko::detail::get_local(krylov_bases)->get_device_view(),
+                    final_iter_nums.get_data()));
+                restart_iter = 0;
+            }
+            auto this_krylov = krylov_bases->create_submatrix(
+                local_span{local_num_rows * restart_iter,
+                           local_num_rows * (restart_iter + 1)},
+                local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
 
-            // x = x + get_preconditioner() * before_preconditioner
-            this->get_preconditioner()->apply(before_preconditioner,
-                                              after_preconditioner);
-            dense_x->add_scaled(one_op, after_preconditioner);
-            // residual = dense_b
-            residual->copy_from(dense_b);
-            // residual = residual - Ax
-            this->get_system_matrix()->apply(neg_one_op, dense_x, one_op,
-                                             residual);
-            // residual_norm = norm(residual)
-            residual->compute_norm2(residual_norm, reduction_tmp);
-            // residual_norm_collection = {residual_norm, unchanged}
-            // krylov_bases(:, 1) = residual / residual_norm
-            // final_iter_nums = {0, ..., 0}
-            exec->run(gmres::make_restart(
-                gko::detail::get_local(residual)->get_const_device_view(),
-                residual_norm->get_const_device_view(),
+            auto next_krylov = krylov_bases->create_submatrix(
+                local_span{local_num_rows * (restart_iter + 1),
+                           local_num_rows * (restart_iter + 2)},
+                local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+            std::unique_ptr<VectorType> preconditioned_krylov;
+            auto preconditioned_krylov_vector = preconditioned_vector;
+            if (is_flexible) {
+                preconditioned_krylov =
+                    preconditioned_krylov_bases->create_submatrix(
+                        local_span{local_num_rows * restart_iter,
+                                   local_num_rows * (restart_iter + 1)},
+                        local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+                preconditioned_krylov_vector = preconditioned_krylov.get();
+            }
+            // preconditioned_krylov_vector = get_preconditioner() * this_krylov
+            this->get_preconditioner()->apply(this_krylov,
+                                              preconditioned_krylov_vector);
+
+            // Create view of current column in the hessenberg matrix:
+            auto hessenberg_iter = LocalVector::create(
+                ctx.exec(), dim<2>{restart_iter + 2, num_rhs},
+                make_array_view(ctx.exec(), (restart_iter + 2) * num_rhs,
+                                hessenberg->get_values() +
+                                    restart_iter * hessenberg->get_size()[1]),
+                num_rhs);
+
+            // Start of Arnoldi
+            // next_krylov = A * preconditioned_krylov_vector
+            this->get_system_matrix()->apply(preconditioned_krylov_vector,
+                                             next_krylov);
+            if (this->parameters_.ortho_method == gmres::ortho_method::mgs) {
+                orthogonalize_mgs(hessenberg_iter.get(), krylov_bases,
+                                  next_krylov.get(), ctx.reduction_tmp(),
+                                  restart_iter, num_rows, num_rhs,
+                                  local_num_rows);
+            } else if (this->parameters_.ortho_method ==
+                       gmres::ortho_method::cgs) {
+                orthogonalize_cgs(hessenberg_iter.get(), krylov_bases,
+                                  next_krylov.get(), restart_iter, num_rows,
+                                  num_rhs, local_num_rows);
+            } else if (this->parameters_.ortho_method ==
+                       gmres::ortho_method::cgs2) {
+                orthogonalize_cgs2(hessenberg_iter.get(), krylov_bases,
+                                   next_krylov.get(), hessenberg_aux,
+                                   ctx.one_op(), restart_iter, num_rows,
+                                   num_rhs, local_num_rows);
+            }
+            // normalize next_krylov
+            auto hessenberg_norm_entry = hessenberg_iter->create_submatrix(
+                span{restart_iter + 1, restart_iter + 2}, span{0, num_rhs});
+            help_compute_norm<ValueType>::compute_next_krylov_norm_into_hessenberg(
+                next_krylov.get(), hessenberg_norm_entry.get(),
+                next_krylov_norm_tmp, ctx.reduction_tmp());
+            next_krylov->inv_scale(hessenberg_norm_entry);
+            // End of Arnoldi
+
+            // update QR factorization and Krylov RHS for last column
+            ctx.exec()->run(gmres::make_hessenberg_qr(
+                givens_sin->get_device_view(), givens_cos->get_device_view(),
+                residual_norm->get_device_view(),
                 residual_norm_collection->get_device_view(),
-                gko::detail::get_local(krylov_bases)->get_device_view(),
-                final_iter_nums.get_data()));
-            restart_iter = 0;
-        }
-        auto this_krylov = krylov_bases->create_submatrix(
-            local_span{local_num_rows * restart_iter,
-                       local_num_rows * (restart_iter + 1)},
-            local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+                hessenberg_iter->get_device_view(), restart_iter,
+                final_iter_nums.get_data(),
+                ctx.stop_status().get_const_data()));
 
-        auto next_krylov = krylov_bases->create_submatrix(
-            local_span{local_num_rows * (restart_iter + 1),
-                       local_num_rows * (restart_iter + 2)},
-            local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
-        std::unique_ptr<VectorType> preconditioned_krylov;
-        auto preconditioned_krylov_vector = preconditioned_vector;
-        if (is_flexible) {
-            preconditioned_krylov =
-                preconditioned_krylov_bases->create_submatrix(
-                    local_span{local_num_rows * restart_iter,
-                               local_num_rows * (restart_iter + 1)},
-                    local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
-            preconditioned_krylov_vector = preconditioned_krylov.get();
-        }
-        // preconditioned_krylov_vector = get_preconditioner() * this_krylov
-        this->get_preconditioner()->apply(this_krylov,
-                                          preconditioned_krylov_vector);
-
-        // Create view of current column in the hessenberg matrix:
-        // hessenberg_iter = hessenberg(:, restart_iter), which
-        // is actually stored as a row, hessenberg(restart_iter, :),
-        // but we will reshape it for viewing in hessenberg_iter.
-        auto hessenberg_iter = LocalVector::create(
-            exec, dim<2>{restart_iter + 2, num_rhs},
-            make_array_view(exec, (restart_iter + 2) * num_rhs,
-                            hessenberg->get_values() +
-                                restart_iter * hessenberg->get_size()[1]),
-            num_rhs);
-
-        // Start of Arnoldi
-        // next_krylov = A * preconditioned_krylov_vector
-        this->get_system_matrix()->apply(preconditioned_krylov_vector,
-                                         next_krylov);
-        if (this->parameters_.ortho_method == gmres::ortho_method::mgs) {
-            orthogonalize_mgs(hessenberg_iter.get(), krylov_bases,
-                              next_krylov.get(), reduction_tmp, restart_iter,
-                              num_rows, num_rhs, local_num_rows);
-        } else if (this->parameters_.ortho_method == gmres::ortho_method::cgs) {
-            orthogonalize_cgs(hessenberg_iter.get(), krylov_bases,
-                              next_krylov.get(), restart_iter, num_rows,
-                              num_rhs, local_num_rows);
-        } else if (this->parameters_.ortho_method ==
-                   gmres::ortho_method::cgs2) {
-            orthogonalize_cgs2(hessenberg_iter.get(), krylov_bases,
-                               next_krylov.get(), hessenberg_aux, one_op,
-                               restart_iter, num_rows, num_rhs, local_num_rows);
-        }
-        // normalize next_krylov:
-        // hessenberg(restart_iter+1, restart_iter) = norm(next_krylov)
-        // (stored in hessenberg(restart_iter, (restart_iter + 1) * num_rhs))
-        // next_krylov /= hessenberg(restart_iter+1, restart_iter)
-        auto hessenberg_norm_entry = hessenberg_iter->create_submatrix(
-            span{restart_iter + 1, restart_iter + 2}, span{0, num_rhs});
-        help_compute_norm<ValueType>::compute_next_krylov_norm_into_hessenberg(
-            next_krylov.get(), hessenberg_norm_entry.get(),
-            next_krylov_norm_tmp, reduction_tmp);
-        next_krylov->inv_scale(hessenberg_norm_entry);
-        // End of Arnoldi
-
-        // update QR factorization and Krylov RHS for last column:
-        // apply givens rotation
-        // for j in 0:restart_iter(exclude)
-        //     temp             =  cos(j)*hessenberg(j) +
-        //                         sin(j)*hessenberg(j+1)
-        //     hessenberg(j+1)  = -conj(sin(j))*hessenberg(j) +
-        //                         conj(cos(j))*hessenberg(j+1)
-        //     hessenberg(j)    =  temp;
-        // end
-        // calculate next Givens parameters
-        // this_hess = hessenberg(restart_iter)
-        // next_hess = hessenberg(restart_iter+1)
-        // hypotenuse = ||(this_hess, next_hess)||
-        // cos(restart_iter) = conj(this_hess) / hypotenuse
-        // sin(restart_iter) = conj(next_hess) / hypotenuse
-        // update Krylov approximation of b, apply new Givens rotation
-        // this_rnc = residual_norm_collection(restart_iter)
-        // residual_norm = abs(-conj(sin(restart_iter)) * this_rnc)
-        // residual_norm_collection(restart_iter) =
-        //              cos(restart_iter) * this_rnc
-        // residual_norm_collection(restart_iter + 1) =
-        //              -conj(sin(restart_iter)) * this_rnc
-        exec->run(gmres::make_hessenberg_qr(
-            givens_sin->get_device_view(), givens_cos->get_device_view(),
-            residual_norm->get_device_view(),
-            residual_norm_collection->get_device_view(),
-            hessenberg_iter->get_device_view(), restart_iter,
-            final_iter_nums.get_data(), stop_status.get_const_data()));
-
-        restart_iter++;
-    }
+            restart_iter++;
+            return false;
+        });
 
     auto hessenberg_small = hessenberg->create_submatrix(
         span{0, restart_iter}, span{0, num_rhs * restart_iter});
 
     // Solve upper triangular.
     // y = hessenberg \ residual_norm_collection
-    exec->run(gmres::make_solve_krylov(
+    ctx.exec()->run(gmres::make_solve_krylov(
         residual_norm_collection->get_const_device_view(),
         hessenberg_small->get_const_device_view(), y->get_device_view(),
-        final_iter_nums.get_const_data(), stop_status.get_const_data()));
+        final_iter_nums.get_const_data(),
+        ctx.stop_status().get_const_data()));
     if (is_flexible) {
         auto preconditioned_krylov_bases_small =
             preconditioned_krylov_bases->create_submatrix(
@@ -620,31 +594,33 @@ void Gmres<ValueType>::apply_dense_impl(const VectorType* dense_b,
                 local_span{0, num_rhs},
                 dim<2>{num_rows * (restart_iter + 1), num_rhs});
         // after_preconditioner = preconditioned_krylov_bases * y
-        exec->run(gmres::make_multi_axpy(
+        ctx.exec()->run(gmres::make_multi_axpy(
             gko::detail::get_local(preconditioned_krylov_bases_small.get())
                 ->get_const_device_view(),
             y->get_const_device_view(),
             gko::detail::get_local(after_preconditioner)->get_device_view(),
-            final_iter_nums.get_const_data(), stop_status.get_data()));
+            final_iter_nums.get_const_data(),
+            ctx.stop_status().get_data()));
     } else {
         auto krylov_bases_small = krylov_bases->create_submatrix(
             local_span{0, local_num_rows * (restart_iter + 1)},
             local_span{0, num_rhs},
             dim<2>{num_rows * (restart_iter + 1), num_rhs});
         // before_preconditioner = krylov_bases * y
-        exec->run(gmres::make_multi_axpy(
+        ctx.exec()->run(gmres::make_multi_axpy(
             gko::detail::get_local(krylov_bases_small.get())
                 ->get_const_device_view(),
             y->get_const_device_view(),
             gko::detail::get_local(before_preconditioner)->get_device_view(),
-            final_iter_nums.get_const_data(), stop_status.get_data()));
+            final_iter_nums.get_const_data(),
+            ctx.stop_status().get_data()));
 
         // after_preconditioner = get_preconditioner() * before_preconditioner
         this->get_preconditioner()->apply(before_preconditioner,
                                           after_preconditioner);
     }
     // x = x + after_preconditioner
-    dense_x->add_scaled(one_op, after_preconditioner);
+    ctx.dense_x()->add_scaled(ctx.one_op(), after_preconditioner);
 }
 
 

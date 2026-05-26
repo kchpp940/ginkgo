@@ -22,6 +22,7 @@
 #include "core/base/index_range.hpp"
 #include "core/base/mixed_precision_types.hpp"
 #include "core/base/utils.hpp"
+#include "core/base/kernel_instantiation.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/csr_accessor_helper.hpp"

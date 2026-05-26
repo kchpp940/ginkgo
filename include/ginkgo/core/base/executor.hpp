@@ -473,6 +473,9 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
                   "This assert is used to counter the false positive extra "   \
                   "semi-colon warnings")
 
+#define GKO_REGISTER_OP(_kernel_ns, _name)                                    \
+    GKO_REGISTER_OPERATION(_name, _kernel_ns::_name)
+
 
 /**
  * Binds a host-side kernel (independent of executor type) to an Operation.

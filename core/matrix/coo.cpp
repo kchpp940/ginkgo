@@ -15,7 +15,6 @@
 #include <ginkgo/core/base/utils.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/sparse_conversion_pipeline.hpp>
 
 #include "core/base/device_matrix_data_kernels.hpp"
 #include "core/components/absolute_array_kernels.hpp"
@@ -223,11 +222,10 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::convert_to(
     Coo<next_precision<ValueType>, IndexType>* result) const
 {
-    conversion::copy_coo_arrays_and_size<
-        Coo<next_precision<ValueType>, IndexType>, ValueType,
-        IndexType>(this->values_, this->col_idxs_, this->row_idxs_,
-                   this->get_size(), &result->values_, &result->col_idxs_,
-                   &result->row_idxs_, result);
+    result->values_ = this->values_;
+    result->row_idxs_ = this->row_idxs_;
+    result->col_idxs_ = this->col_idxs_;
+    result->set_size(this->get_size());
 }
 
 
@@ -235,7 +233,7 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::move_to(
     Coo<next_precision<ValueType>, IndexType>* result)
 {
-    conversion::move_via_convert(this, result);
+    this->convert_to(result);
 }
 
 
@@ -244,11 +242,10 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::convert_to(
     Coo<next_precision<ValueType, 2>, IndexType>* result) const
 {
-    conversion::copy_coo_arrays_and_size<
-        Coo<next_precision<ValueType, 2>, IndexType>, ValueType,
-        IndexType>(this->values_, this->col_idxs_, this->row_idxs_,
-                   this->get_size(), &result->values_, &result->col_idxs_,
-                   &result->row_idxs_, result);
+    result->values_ = this->values_;
+    result->row_idxs_ = this->row_idxs_;
+    result->col_idxs_ = this->col_idxs_;
+    result->set_size(this->get_size());
 }
 
 
@@ -256,7 +253,7 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::move_to(
     Coo<next_precision<ValueType, 2>, IndexType>* result)
 {
-    conversion::move_via_convert(this, result);
+    this->convert_to(result);
 }
 #endif
 
@@ -266,11 +263,10 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::convert_to(
     Coo<next_precision<ValueType, 3>, IndexType>* result) const
 {
-    conversion::copy_coo_arrays_and_size<
-        Coo<next_precision<ValueType, 3>, IndexType>, ValueType,
-        IndexType>(this->values_, this->col_idxs_, this->row_idxs_,
-                   this->get_size(), &result->values_, &result->col_idxs_,
-                   &result->row_idxs_, result);
+    result->values_ = this->values_;
+    result->row_idxs_ = this->row_idxs_;
+    result->col_idxs_ = this->col_idxs_;
+    result->set_size(this->get_size());
 }
 
 
@@ -278,7 +274,7 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::move_to(
     Coo<next_precision<ValueType, 3>, IndexType>* result)
 {
-    conversion::move_via_convert(this, result);
+    this->convert_to(result);
 }
 #endif
 
@@ -289,10 +285,13 @@ void Coo<ValueType, IndexType>::convert_to(
 {
     auto exec = this->get_executor();
     result->set_size(this->get_size());
-    conversion::convert_coo_to_csr<ValueType, IndexType, IndexType>(
-        exec, this->values_, this->col_idxs_, this->row_idxs_,
-        this->get_num_stored_elements(), this->get_size(), &result->values_,
-        &result->col_idxs_, &result->row_ptrs_);
+    result->row_ptrs_.resize_and_reset(this->get_size()[0] + 1);
+    result->col_idxs_ = this->col_idxs_;
+    result->values_ = this->values_;
+    exec->run(coo::make_convert_idxs_to_ptrs(
+        this->get_const_row_idxs(), this->get_num_stored_elements(),
+        this->get_size()[0],
+        make_temporary_clone(exec, &result->row_ptrs_)->get_data()));
     result->make_srow();
 }
 
@@ -303,10 +302,12 @@ void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
     auto exec = this->get_executor();
     const auto nnz = this->get_num_stored_elements();
     result->set_size(this->get_size());
-    conversion::move_coo_to_csr<ValueType, IndexType, IndexType>(
-        exec, std::move(this->values_), std::move(this->col_idxs_),
-        this->row_idxs_, nnz, this->get_size(), &result->values_,
-        &result->col_idxs_, &result->row_ptrs_);
+    result->row_ptrs_.resize_and_reset(this->get_size()[0] + 1);
+    result->col_idxs_ = std::move(this->col_idxs_);
+    result->values_ = std::move(this->values_);
+    exec->run(coo::make_convert_idxs_to_ptrs(
+        this->get_const_row_idxs(), nnz, this->get_size()[0],
+        make_temporary_clone(exec, &result->row_ptrs_)->get_data()));
     result->make_srow();
 }
 
@@ -314,19 +315,19 @@ void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::convert_to(Dense<ValueType>* result) const
 {
-    conversion::convert_sparse_to_dense(
-        this, result,
-        [this](const Dense<ValueType>* tmp_result) {
-            return coo::make_fill_in_dense(this->get_const_device_view(),
-                                           tmp_result->get_device_view());
-        });
+    auto exec = this->get_executor();
+    auto tmp_result = make_temporary_output_clone(exec, result);
+    tmp_result->resize(this->get_size());
+    tmp_result->fill(zero<ValueType>());
+    exec->run(coo::make_fill_in_dense(this->get_const_device_view(),
+                                      tmp_result->get_device_view()));
 }
 
 
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::move_to(Dense<ValueType>* result)
 {
-    conversion::move_via_convert(this, result);
+    this->convert_to(result);
 }
 
 
@@ -343,18 +344,39 @@ void Coo<ValueType, IndexType>::resize(dim<2> new_size, size_type nnz)
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::read(const mat_data& data)
 {
-    conversion::read_from_host_data<Coo<ValueType, IndexType>, ValueType,
-                                    IndexType>(this, data);
+    auto size = data.size;
+    auto exec = this->get_executor();
+    this->set_size(size);
+    this->row_idxs_.resize_and_reset(data.nonzeros.size());
+    this->col_idxs_.resize_and_reset(data.nonzeros.size());
+    this->values_.resize_and_reset(data.nonzeros.size());
+    device_mat_data view{exec, size, this->row_idxs_.as_view(),
+                         this->col_idxs_.as_view(), this->values_.as_view()};
+    const auto host_data =
+        make_array_view(exec->get_master(), data.nonzeros.size(),
+                        const_cast<matrix_data_entry<ValueType, IndexType>*>(
+                            data.nonzeros.data()));
+    exec->run(
+        coo::make_aos_to_soa(*make_temporary_clone(exec, &host_data), view));
 }
 
 
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::read(const device_mat_data& data)
 {
-    auto exec = this->get_executor();
     this->set_size(data.get_size());
-    conversion::copy_arrays_from_device_data<ValueType, IndexType>(
-        exec, data, &this->values_, &this->col_idxs_, &this->row_idxs_);
+    // copy the arrays from device matrix data into the arrays of
+    // this. Compared to the read(device_mat_data&&) version, the internal
+    // arrays keep their current ownership status
+    this->values_ = make_const_array_view(data.get_executor(),
+                                          data.get_num_stored_elements(),
+                                          data.get_const_values());
+    this->col_idxs_ = make_const_array_view(data.get_executor(),
+                                            data.get_num_stored_elements(),
+                                            data.get_const_col_idxs());
+    this->row_idxs_ = make_const_array_view(data.get_executor(),
+                                            data.get_num_stored_elements(),
+                                            data.get_const_row_idxs());
 }
 
 
@@ -362,8 +384,10 @@ template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::read(device_mat_data&& data)
 {
     this->set_size(data.get_size());
-    conversion::move_arrays_from_device_data<ValueType, IndexType>(
-        std::move(data), &this->values_, &this->col_idxs_, &this->row_idxs_);
+    auto arrays = data.empty_out();
+    this->values_ = std::move(arrays.values);
+    this->col_idxs_ = std::move(arrays.col_idxs);
+    this->row_idxs_ = std::move(arrays.row_idxs);
 }
 
 

@@ -25,6 +25,14 @@ GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
 
 namespace gko {
 namespace solver {
+namespace detail {
+
+
+template <typename SolverBaseT, typename ValueType, typename VectorType>
+class KrylovSolverContext;
+
+
+}  // namespace detail
 
 
 /**
@@ -401,6 +409,9 @@ public:
      */
     virtual std::vector<int> get_workspace_vectors() const { return {}; }
 
+    template <typename, typename, typename>
+    friend class detail::KrylovSolverContext;
+
 protected:
     void set_system_matrix_base(std::shared_ptr<const LinOp> system_matrix)
     {
@@ -659,6 +670,9 @@ protected:
         this->set_workspace_size(traits::num_vectors(*self()),
                                  traits::num_arrays(*self()));
     }
+
+    template <typename, typename, typename>
+    friend class detail::KrylovSolverContext;
 
 private:
     DerivedType* self() { return static_cast<DerivedType*>(this); }

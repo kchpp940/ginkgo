@@ -18,6 +18,7 @@
 #include "core/config/solver_config.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/solver/cg_kernels.hpp"
+#include "core/solver/krylov_workspace.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 #include "core/base/kernel_declaration.hpp"
 
@@ -95,45 +96,51 @@ void Cg<ValueType>::apply_dense_impl(const VectorType* dense_b,
                                      VectorType* dense_x) const
 {
     using std::swap;
-    using LocalVector = matrix::Dense<ValueType>;
+    using Traits = workspace_traits<Cg>;
+    using SolverBase = EnablePreconditionedIterativeSolver<ValueType, Cg<ValueType>>;
+    using Context = detail::KrylovSolverContext<SolverBase, ValueType, VectorType>;
 
     constexpr uint8 RelativeStoppingId{1};
 
-    auto exec = this->get_executor();
-    this->setup_workspace();
+    Context ctx{const_cast<SolverBase*>(static_cast<const SolverBase*>(this)),
+                this->get_executor(),
+                dense_b, dense_x,
+                detail::CommonWorkspaceIds{Traits::one, Traits::minus_one,
+                                           Traits::stop, Traits::tmp},
+                [this, dense_b, dense_x](
+                    int iter, const LinOp* r, const LinOp* residual_norm,
+                    const LinOp* implicit_sq,
+                    const array<stopping_status>* status, bool stopped) {
+                    this->template log<log::Logger::iteration_complete>(
+                        this, dense_b, dense_x, iter, r, residual_norm,
+                        implicit_sq, status, stopped);
+                }};
 
-    GKO_SOLVER_VECTOR(r, dense_b);
-    GKO_SOLVER_VECTOR(z, dense_b);
-    GKO_SOLVER_VECTOR(p, dense_b);
-    GKO_SOLVER_VECTOR(q, dense_b);
+    auto r = ctx.make_vector(Traits::r, dense_b);
+    auto z = ctx.make_vector(Traits::z, dense_b);
+    auto p = ctx.make_vector(Traits::p, dense_b);
+    auto q = ctx.make_vector(Traits::q, dense_b);
 
-    GKO_SOLVER_SCALAR(beta, dense_b);
-    GKO_SOLVER_SCALAR(prev_rho, dense_b);
-    GKO_SOLVER_SCALAR(rho, dense_b);
-
-    GKO_SOLVER_ONE_MINUS_ONE();
-
-    bool one_changed{};
-    GKO_SOLVER_STOP_REDUCTION_ARRAYS();
+    auto beta = ctx.make_scalar(Traits::beta);
+    auto prev_rho = ctx.make_scalar(Traits::prev_rho);
+    auto rho = ctx.make_scalar(Traits::rho);
 
     // r = dense_b
     // rho = 0.0
     // prev_rho = 1.0
     // z = p = q = 0
-    exec->run(cg::make_initialize(
+    ctx.exec()->run(cg::make_initialize(
         gko::detail::get_local(dense_b)->get_const_device_view(),
         gko::detail::get_local(r)->get_device_view(),
         gko::detail::get_local(z)->get_device_view(),
         gko::detail::get_local(p)->get_device_view(),
         gko::detail::get_local(q)->get_device_view(),
-        prev_rho->get_device_view(), rho->get_device_view(), stop_status));
+        prev_rho->get_device_view(), rho->get_device_view(),
+        ctx.stop_status()));
 
-    this->get_system_matrix()->apply(neg_one_op, dense_x, one_op, r);
-    auto stop_criterion = this->get_stop_criterion_factory()->generate(
-        this->get_system_matrix(),
-        std::shared_ptr<const LinOp>(dense_b, [](const LinOp*) {}), dense_x, r);
+    ctx.compute_initial_residual(r);
+    ctx.set_stop_criterion(ctx.generate_stop_criterion(r));
 
-    int iter = -1;
     /* Memory movement summary:
      * 18n * values + matrix/preconditioner storage
      * 1x SpMV:           2n * values + storage
@@ -143,50 +150,37 @@ void Cg<ValueType>::apply_dense_impl(const VectorType* dense_b,
      * 1x step 2 (axpys)  6n
      * 1x norm2 residual   n
      */
-    while (true) {
-        // z = preconditioner * r
-        this->get_preconditioner()->apply(r, z);
-        // rho = dot(r, z)
-        r->compute_conj_dot(z, rho, reduction_tmp);
-
-        ++iter;
-        bool all_stopped =
-            stop_criterion->update()
-                .num_iterations(iter)
-                .residual(r)
-                .implicit_sq_residual_norm(rho)
-                .solution(dense_x)
-                .check(RelativeStoppingId, true, &stop_status, &one_changed);
-        this->template log<log::Logger::iteration_complete>(
-            this, dense_b, dense_x, iter, r, nullptr, rho, &stop_status,
-            all_stopped);
-        if (all_stopped) {
-            break;
-        }
-
-        // tmp = rho / prev_rho
-        // p = z + tmp * p
-        exec->run(
-            cg::make_step_1(gko::detail::get_local(p)->get_device_view(),
-                            gko::detail::get_local(z)->get_const_device_view(),
-                            rho->get_const_device_view(),
-                            prev_rho->get_const_device_view(), stop_status));
-        // q = A * p
-        this->get_system_matrix()->apply(p, q);
-        // beta = dot(p, q)
-        p->compute_conj_dot(q, beta, reduction_tmp);
-        // tmp = rho / beta
-        // x = x + tmp * p
-        // r = r - tmp * q
-        exec->run(
-            cg::make_step_2(gko::detail::get_local(dense_x)->get_device_view(),
-                            gko::detail::get_local(r)->get_device_view(),
-                            gko::detail::get_local(p)->get_const_device_view(),
-                            gko::detail::get_local(q)->get_const_device_view(),
-                            beta->get_const_device_view(),
-                            rho->get_const_device_view(), stop_status));
-        swap(prev_rho, rho);
-    }
+    ctx.run_implicit_sq_norm_loop(
+        RelativeStoppingId, r, rho,
+        [&](int /*iter*/) {  // compute_metrics: z = M*r, rho = dot(r,z)
+            this->get_preconditioner()->apply(r, z);
+            r->compute_conj_dot(z, rho, ctx.reduction_tmp());
+        },
+        [&](int /*iter*/) {  // update: step_1, SpMV, step_2
+            // tmp = rho / prev_rho
+            // p = z + tmp * p
+            ctx.exec()->run(cg::make_step_1(
+                gko::detail::get_local(p)->get_device_view(),
+                gko::detail::get_local(z)->get_const_device_view(),
+                rho->get_const_device_view(),
+                prev_rho->get_const_device_view(), ctx.stop_status()));
+            // q = A * p
+            this->get_system_matrix()->apply(p, q);
+            // beta = dot(p, q)
+            p->compute_conj_dot(q, beta, ctx.reduction_tmp());
+            // tmp = rho / beta
+            // x = x + tmp * p
+            // r = r - tmp * q
+            ctx.exec()->run(cg::make_step_2(
+                gko::detail::get_local(ctx.dense_x())->get_device_view(),
+                gko::detail::get_local(r)->get_device_view(),
+                gko::detail::get_local(p)->get_const_device_view(),
+                gko::detail::get_local(q)->get_const_device_view(),
+                beta->get_const_device_view(), rho->get_const_device_view(),
+                ctx.stop_status()));
+            swap(prev_rho, rho);
+            return false;
+        });
 }
 
 
