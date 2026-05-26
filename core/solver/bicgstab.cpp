@@ -18,7 +18,6 @@
 #include "core/config/solver_config.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/solver/bicgstab_kernels.hpp"
-#include "core/solver/krylov_workspace.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 #include "core/base/kernel_declaration.hpp"
 
@@ -98,47 +97,38 @@ void Bicgstab<ValueType>::apply_dense_impl(const VectorType* dense_b,
                                            VectorType* dense_x) const
 {
     using std::swap;
-    using Traits = workspace_traits<Bicgstab>;
-    using SolverBase = EnablePreconditionedIterativeSolver<ValueType, Bicgstab<ValueType>>;
-    using Context = detail::KrylovSolverContext<SolverBase, ValueType, VectorType>;
 
     constexpr uint8 RelativeStoppingId{1};
 
-    Context ctx{const_cast<SolverBase*>(static_cast<const SolverBase*>(this)),
-                this->get_executor(),
-                dense_b, dense_x,
-                detail::CommonWorkspaceIds{Traits::one, Traits::minus_one,
-                                           Traits::stop, Traits::tmp},
-                [this, dense_b, dense_x](
-                    int iter, const LinOp* r, const LinOp* residual_norm,
-                    const LinOp* implicit_sq,
-                    const array<stopping_status>* status, bool stopped) {
-                    this->template log<log::Logger::iteration_complete>(
-                        this, dense_b, dense_x, iter, r, residual_norm,
-                        implicit_sq, status, stopped);
-                }};
+    auto exec = this->get_executor();
+    this->setup_workspace();
 
-    auto r = ctx.make_vector(Traits::r, dense_b);
-    auto z = ctx.make_vector(Traits::z, dense_b);
-    auto y = ctx.make_vector(Traits::y, dense_b);
-    auto v = ctx.make_vector(Traits::v, dense_b);
-    auto s = ctx.make_vector(Traits::s, dense_b);
-    auto t = ctx.make_vector(Traits::t, dense_b);
-    auto p = ctx.make_vector(Traits::p, dense_b);
-    auto rr = ctx.make_vector(Traits::rr, dense_b);
+    GKO_SOLVER_VECTOR(r, dense_b);
+    GKO_SOLVER_VECTOR(z, dense_b);
+    GKO_SOLVER_VECTOR(y, dense_b);
+    GKO_SOLVER_VECTOR(v, dense_b);
+    GKO_SOLVER_VECTOR(s, dense_b);
+    GKO_SOLVER_VECTOR(t, dense_b);
+    GKO_SOLVER_VECTOR(p, dense_b);
+    GKO_SOLVER_VECTOR(rr, dense_b);
 
-    auto alpha = ctx.make_scalar(Traits::alpha);
-    auto beta = ctx.make_scalar(Traits::beta);
-    auto gamma = ctx.make_scalar(Traits::gamma);
-    auto prev_rho = ctx.make_scalar(Traits::prev_rho);
-    auto rho = ctx.make_scalar(Traits::rho);
-    auto omega = ctx.make_scalar(Traits::omega);
+    GKO_SOLVER_SCALAR(alpha, dense_b);
+    GKO_SOLVER_SCALAR(beta, dense_b);
+    GKO_SOLVER_SCALAR(gamma, dense_b);
+    GKO_SOLVER_SCALAR(prev_rho, dense_b);
+    GKO_SOLVER_SCALAR(rho, dense_b);
+    GKO_SOLVER_SCALAR(omega, dense_b);
+
+    GKO_SOLVER_ONE_MINUS_ONE();
+
+    bool one_changed{};
+    GKO_SOLVER_STOP_REDUCTION_ARRAYS();
 
     // r = dense_b
     // prev_rho = rho = omega = alpha = beta = gamma = 1.0
     // rr = v = s = t = z = y = p = 0
     // stop_status = 0x00
-    ctx.exec()->run(bicgstab::make_initialize(
+    exec->run(bicgstab::make_initialize(
         gko::detail::get_local(dense_b)->get_const_device_view(),
         gko::detail::get_local(r)->get_device_view(),
         gko::detail::get_local(rr)->get_device_view(),
@@ -150,12 +140,17 @@ void Bicgstab<ValueType>::apply_dense_impl(const VectorType* dense_b,
         gko::detail::get_local(p)->get_device_view(),
         prev_rho->get_device_view(), rho->get_device_view(),
         alpha->get_device_view(), beta->get_device_view(),
-        gamma->get_device_view(), omega->get_device_view(),
-        ctx.stop_status()));
+        gamma->get_device_view(), omega->get_device_view(), stop_status));
 
-    ctx.compute_initial_residual(r);
-    ctx.set_stop_criterion(ctx.generate_stop_criterion(r));
+    // r = b - Ax
+    this->get_system_matrix()->apply(neg_one_op, dense_x, one_op, r);
+    auto stop_criterion = this->get_stop_criterion_factory()->generate(
+        this->get_system_matrix(),
+        std::shared_ptr<const LinOp>(dense_b, [](const LinOp*) {}), dense_x, r);
+    // rr = r
     rr->copy_from(r);
+
+    int iter = -1;
 
     /* Memory movement summary:
      * 31n * values + 2 * matrix/preconditioner storage
@@ -168,73 +163,82 @@ void Bicgstab<ValueType>::apply_dense_impl(const VectorType* dense_b,
      * 1x step 3 (fused axpys) 7n
      * 2x norm2 residual       2n
      */
-    int iter = -1;
     while (true) {
         ++iter;
-        // compute_metrics: rho = dot(rr, r)
-        rr->compute_conj_dot(r, rho, ctx.reduction_tmp());
+        rr->compute_conj_dot(r, rho, reduction_tmp);
 
-        const bool all_stopped = ctx.check_and_log(RelativeStoppingId, iter, r, rho, nullptr, true);
-        if (all_stopped) break;
+        bool all_stopped =
+            stop_criterion->update()
+                .num_iterations(iter)
+                .residual(r)
+                .implicit_sq_residual_norm(rho)
+                .solution(dense_x)
+                .check(RelativeStoppingId, true, &stop_status, &one_changed);
+        this->template log<log::Logger::iteration_complete>(
+            this, dense_b, dense_x, iter, r, nullptr, rho, &stop_status,
+            all_stopped);
+        if (all_stopped) {
+            break;
+        }
 
         // tmp = rho / prev_rho * alpha / omega
         // p = r + tmp * (p - omega * v)
-        ctx.exec()->run(bicgstab::make_step_1(
+        exec->run(bicgstab::make_step_1(
             gko::detail::get_local(r)->get_const_device_view(),
             gko::detail::get_local(p)->get_device_view(),
             gko::detail::get_local(v)->get_const_device_view(),
             rho->get_const_device_view(), prev_rho->get_const_device_view(),
             alpha->get_const_device_view(), omega->get_const_device_view(),
-            ctx.stop_status()));
+            stop_status));
 
         // y = preconditioner * p
         this->get_preconditioner()->apply(p, y);
         // v = A * y
         this->get_system_matrix()->apply(y, v);
         // beta = dot(rr, v)
-        rr->compute_conj_dot(v, beta, ctx.reduction_tmp());
+        rr->compute_conj_dot(v, beta, reduction_tmp);
         // alpha = rho / beta
         // s = r - alpha * v
-        ctx.exec()->run(bicgstab::make_step_2(
+        exec->run(bicgstab::make_step_2(
             gko::detail::get_local(r)->get_const_device_view(),
             gko::detail::get_local(s)->get_device_view(),
             gko::detail::get_local(v)->get_const_device_view(),
             rho->get_const_device_view(), alpha->get_device_view(),
-            beta->get_const_device_view(), ctx.stop_status()));
+            beta->get_const_device_view(), stop_status));
 
-        // intermediate stop check: use s for criterion but r for logging
-        bool one_changed{};
-        const bool inner_stopped =
-            ctx.stop_updater().update()
+        all_stopped =
+            stop_criterion->update()
                 .num_iterations(iter)
                 .residual(s)
                 .implicit_sq_residual_norm(rho)
-                .check(RelativeStoppingId, false, &ctx.stop_status(),
-                       &one_changed);
+                // .solution(dense_x) // outdated at this point
+                .check(RelativeStoppingId, false, &stop_status, &one_changed);
         if (one_changed) {
-            ctx.exec()->run(bicgstab::make_finalize(
-                gko::detail::get_local(ctx.dense_x())->get_device_view(),
+            exec->run(bicgstab::make_finalize(
+                gko::detail::get_local(dense_x)->get_device_view(),
                 gko::detail::get_local(y)->get_const_device_view(),
-                alpha->get_const_device_view(), ctx.stop_status()));
+                alpha->get_const_device_view(), stop_status));
         }
         this->template log<log::Logger::iteration_complete>(
-            this, ctx.dense_b(), ctx.dense_x(), iter, r, nullptr, rho,
-            &ctx.stop_status(), inner_stopped);
-        if (inner_stopped) break;
+            this, dense_b, dense_x, iter, r, nullptr, rho, &stop_status,
+            all_stopped);
+        if (all_stopped) {
+            break;
+        }
 
         // z = preconditioner * s
         this->get_preconditioner()->apply(s, z);
         // t = A * z
         this->get_system_matrix()->apply(z, t);
         // gamma = dot(s, t)
-        s->compute_conj_dot(t, gamma, ctx.reduction_tmp());
+        s->compute_conj_dot(t, gamma, reduction_tmp);
         // beta = dot(t, t)
-        t->compute_conj_dot(t, beta, ctx.reduction_tmp());
+        t->compute_conj_dot(t, beta, reduction_tmp);
         // omega = gamma / beta
         // x = x + alpha * y + omega * z
         // r = s - omega * t
-        ctx.exec()->run(bicgstab::make_step_3(
-            gko::detail::get_local(ctx.dense_x())->get_device_view(),
+        exec->run(bicgstab::make_step_3(
+            gko::detail::get_local(dense_x)->get_device_view(),
             gko::detail::get_local(r)->get_device_view(),
             gko::detail::get_local(s)->get_const_device_view(),
             gko::detail::get_local(t)->get_const_device_view(),
@@ -242,7 +246,7 @@ void Bicgstab<ValueType>::apply_dense_impl(const VectorType* dense_b,
             gko::detail::get_local(z)->get_const_device_view(),
             alpha->get_const_device_view(), beta->get_const_device_view(),
             gamma->get_const_device_view(), omega->get_device_view(),
-            ctx.stop_status()));
+            stop_status));
         swap(prev_rho, rho);
     }
 }

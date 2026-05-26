@@ -185,13 +185,13 @@ protected:
     void generate();
 
     /**
-     * This function generates the local matrix coarsening operators.
+     * This function computes the aggregate array for the local matrix.
      *
-     * @return a tuple with prolongation, coarse, and restriction linop
+     * @param local_matrix  the local fine matrix
+     *
+     * @return the number of aggregates (coarse dimension)
      */
-    std::tuple<std::shared_ptr<LinOp>, std::shared_ptr<LinOp>,
-               std::shared_ptr<LinOp>>
-    generate_local(
+    IndexType generate_aggregates(
         std::shared_ptr<const matrix::Csr<ValueType, IndexType>> local_matrix);
 
 #if GINKGO_BUILD_MPI

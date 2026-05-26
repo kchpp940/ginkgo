@@ -95,6 +95,7 @@ target_sources(
         matrix/sellp.cpp
         matrix/sparsity_csr.cpp
         multigrid/fixed_coarsening.cpp
+        multigrid/multigrid_level_builder.cpp
         multigrid/pgm.cpp
         preconditioner/batch_jacobi.cpp
         preconditioner/gauss_seidel.cpp
