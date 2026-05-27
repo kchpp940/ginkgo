@@ -25,10 +25,6 @@ namespace gko {
 namespace multigrid {
 
 
-template <typename ValueType, typename IndexType>
-class MultigridLevelBuilder;
-
-
 /**
  * This class represents two levels in a multigrid hierarchy.
  *
@@ -106,9 +102,6 @@ public:
     {
         return this->get_operator_at(0);
     }
-
-    template <typename V, typename I>
-    friend class MultigridLevelBuilder;
 
 protected:
     /**

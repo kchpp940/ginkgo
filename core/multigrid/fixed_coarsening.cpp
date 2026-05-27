@@ -16,11 +16,10 @@
 #include <ginkgo/core/matrix/row_gatherer.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
-#include <ginkgo/core/multigrid/multigrid_level_builder.hpp>
 #include "core/base/utils.hpp"
-#include "core/base/kernel_declaration.hpp"
 #include "core/components/fill_array_kernels.hpp"
-#include "core/components/format_conversion_kernels.hpp"
+#include "core/matrix/csr_builder.hpp"
+#include "core/base/kernel_declaration.hpp"
 
 
 namespace gko {
@@ -37,68 +36,56 @@ GKO_REGISTER_OP(components, fill_seq_array);
 }  // namespace fixed_coarsening
 
 
-namespace {
-
-
-template <typename ValueType, typename IndexType>
-std::tuple<std::shared_ptr<matrix::RowGatherer<IndexType>>,
-           std::shared_ptr<matrix::SparsityCsr<ValueType, IndexType>>>
-build_prolong_restrict_from_coarse_rows(
-    std::shared_ptr<const Executor> exec,
-    const gko::array<IndexType>& coarse_rows, size_type fine_dim)
-{
-    auto coarse_dim = coarse_rows.get_size();
-    auto prolong_op = share(matrix::RowGatherer<IndexType>::create(
-        exec, dim<2>{fine_dim, coarse_dim}, coarse_rows));
-
-    array<IndexType> restrict_row_ptrs(exec, coarse_dim + 1);
-    array<IndexType> restrict_col_idxs(exec, coarse_dim);
-
-    exec->copy_from(exec, coarse_dim, coarse_rows.get_const_data(),
-                    restrict_col_idxs.get_data());
-    exec->run(fixed_coarsening::make_fill_seq_array(
-        restrict_row_ptrs.get_data(), coarse_dim + 1));
-
-    auto restrict_mtx = share(matrix::SparsityCsr<ValueType, IndexType>::create(
-        exec, dim<2>{coarse_dim, fine_dim}, std::move(restrict_col_idxs),
-        std::move(restrict_row_ptrs)));
-
-    return std::make_tuple(prolong_op, restrict_mtx);
-}
-
-
-}  // namespace
-
-
 template <typename ValueType, typename IndexType>
 void FixedCoarsening<ValueType, IndexType>::generate()
 {
     using csr_type = matrix::Csr<ValueType, IndexType>;
+    using sparsity_type = matrix::SparsityCsr<ValueType, IndexType>;
+    using real_type = remove_complex<ValueType>;
     auto exec = this->get_executor();
     const auto num_rows = this->system_matrix_->get_size()[0];
 
-    auto result = MultigridLevelBuilder<ValueType, IndexType>::convert_to_csr(
-        exec, system_matrix_, parameters_.skip_sorting);
-    if (result.was_converted) {
-        this->set_fine_op(result.csr_matrix);
+    // Only support csr matrix currently.
+    const csr_type* fixed_coarsening_op =
+        dynamic_cast<const csr_type*>(system_matrix_.get());
+    std::shared_ptr<const csr_type> fixed_coarsening_op_shared_ptr{};
+    // If system matrix is not csr or need sorting, generate the csr.
+    if (!parameters_.skip_sorting || !fixed_coarsening_op) {
+        fixed_coarsening_op_shared_ptr = convert_to_with_sorting<csr_type>(
+            exec, system_matrix_, parameters_.skip_sorting);
+        fixed_coarsening_op = fixed_coarsening_op_shared_ptr.get();
+        // keep the same precision data in fine_op
+        this->set_fine_op(fixed_coarsening_op_shared_ptr);
     }
 
     GKO_ASSERT(parameters_.coarse_rows.get_data() != nullptr);
     GKO_ASSERT(parameters_.coarse_rows.get_size() > 0);
-    auto coarse_dim = parameters_.coarse_rows.get_size();
+    size_type coarse_dim = parameters_.coarse_rows.get_size();
 
-    if (MultigridLevelBuilder<ValueType, IndexType>::handle_empty_if_needed(
-            this, exec, static_cast<IndexType>(coarse_dim), num_rows,
-            result.csr_matrix)) {
-        return;
-    }
+    auto fine_dim = system_matrix_->get_size()[0];
+    auto restrict_op = share(
+        csr_type::create(exec, gko::dim<2>{coarse_dim, fine_dim}, coarse_dim,
+                         fixed_coarsening_op->get_strategy()));
+    exec->copy_from(parameters_.coarse_rows.get_executor(), coarse_dim,
+                    parameters_.coarse_rows.get_const_data(),
+                    restrict_op->get_col_idxs());
+    exec->run(fixed_coarsening::make_fill_array(restrict_op->get_values(),
+                                                coarse_dim, one<ValueType>()));
+    exec->run(fixed_coarsening::make_fill_seq_array(restrict_op->get_row_ptrs(),
+                                                    coarse_dim + 1));
 
-    auto [prolong_op, restrict_op] =
-        build_prolong_restrict_from_coarse_rows<ValueType, IndexType>(
-            exec, parameters_.coarse_rows, num_rows);
+    auto prolong_op = gko::as<csr_type>(share(restrict_op->transpose()));
 
-    MultigridLevelBuilder<ValueType, IndexType>::build_with_galerkin(
-        this, result.csr_matrix, prolong_op, restrict_op);
+    // TODO: Can be done with submatrix index_set.
+    auto coarse_matrix =
+        share(csr_type::create(exec, gko::dim<2>{coarse_dim, coarse_dim}));
+    coarse_matrix->set_strategy(fixed_coarsening_op->get_strategy());
+    auto tmp = csr_type::create(exec, gko::dim<2>{fine_dim, coarse_dim});
+    tmp->set_strategy(fixed_coarsening_op->get_strategy());
+    fixed_coarsening_op->apply(prolong_op, tmp);
+    restrict_op->apply(tmp, coarse_matrix);
+
+    this->set_multigrid_level(prolong_op, coarse_matrix, restrict_op);
 }
 
 

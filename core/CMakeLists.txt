@@ -1,4 +1,4 @@
-add_subdirectory(device_hooks) # placeholders for disabled modules
+# placeholders for disabled modules are created before backend directories
 
 set(config_source
     config/factorization_config.cpp
@@ -95,7 +95,6 @@ target_sources(
         matrix/sellp.cpp
         matrix/sparsity_csr.cpp
         multigrid/fixed_coarsening.cpp
-        multigrid/multigrid_level_builder.cpp
         multigrid/pgm.cpp
         preconditioner/batch_jacobi.cpp
         preconditioner/gauss_seidel.cpp
@@ -182,15 +181,12 @@ add_library(Ginkgo::ginkgo ALIAS ginkgo)
 if((MSVC OR MINGW) AND BUILD_SHARED_LIBS)
     target_link_libraries(ginkgo PUBLIC ${ginkgo_core})
 endif()
+ginkgo_backend_collect_all_targets(GINKGO_ALL_BACKEND_TARGETS)
 target_link_libraries(
     ${ginkgo_core}
     PUBLIC
         ginkgo_device
-        ginkgo_omp
-        ginkgo_cuda
-        ginkgo_reference
-        ginkgo_hip
-        ginkgo_dpcpp
+        ${GINKGO_ALL_BACKEND_TARGETS}
 )
 if(GINKGO_HAVE_PAPI_SDE)
     target_link_libraries(${ginkgo_core} PUBLIC PAPI::PAPI_SDE)
