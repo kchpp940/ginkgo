@@ -1,11 +1,11 @@
-ginkgo_create_common_test(absolute_array_kernels)
-ginkgo_create_common_device_test(bitvector)
-ginkgo_create_common_test(fill_array_kernels)
-ginkgo_create_common_test(format_conversion_kernels)
-ginkgo_create_common_test(precision_conversion_kernels)
-ginkgo_create_common_test(prefix_sum_kernels)
-ginkgo_create_common_device_test(
+gko_test_device(absolute_array_kernels)
+gko_test_device_common(bitvector)
+gko_test_device(fill_array_kernels)
+gko_test_device(format_conversion_kernels)
+gko_test_device(precision_conversion_kernels)
+gko_test_device(prefix_sum_kernels)
+gko_test_device_common(
     range_minimum_query_kernels
     DISABLE_EXECUTORS dpcpp
 )
-ginkgo_create_common_test(reduce_array_kernels)
+gko_test_device(reduce_array_kernels)

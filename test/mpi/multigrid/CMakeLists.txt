@@ -1,4 +1,4 @@
-ginkgo_create_common_and_reference_test(
+gko_test_mpi_common(
     pgm
     MPI_SIZE
     3

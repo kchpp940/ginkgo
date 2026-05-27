@@ -1,4 +1,4 @@
-ginkgo_create_hip_test(cooperative_groups)
-ginkgo_create_hip_test(merging)
-ginkgo_create_hip_test(searching)
-ginkgo_create_hip_test(sorting)
+gko_test_hip(cooperative_groups)
+gko_test_hip(merging)
+gko_test_hip(searching)
+gko_test_hip(sorting)

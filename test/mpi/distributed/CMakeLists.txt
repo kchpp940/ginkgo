@@ -1,15 +1,14 @@
-ginkgo_create_common_and_reference_test(assembly MPI_SIZE 3 LABELS distributed)
-ginkgo_create_common_and_reference_test(matrix MPI_SIZE 3 LABELS distributed)
-ginkgo_create_common_and_reference_test(
+gko_test_mpi_common(assembly MPI_SIZE 3 LABELS distributed)
+gko_test_mpi_common(matrix MPI_SIZE 3 LABELS distributed)
+gko_test_mpi_common(
     partition_helpers
     MPI_SIZE
     3
     LABELS
     distributed
 )
-ginkgo_create_common_and_reference_test(vector MPI_SIZE 3 LABELS distributed)
-# reduce the number of OpenMP threads per MPI rank to 2, so that in total 12 cores are used
-ginkgo_create_common_and_reference_test(
+gko_test_mpi_common(vector MPI_SIZE 3 LABELS distributed)
+gko_test_mpi_common(
     row_gatherer
     MPI_SIZE
     6

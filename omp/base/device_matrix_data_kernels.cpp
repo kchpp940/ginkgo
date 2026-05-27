@@ -21,6 +21,40 @@ namespace components {
 
 
 template <typename ValueType, typename IndexType>
+void soa_to_aos(std::shared_ptr<const DefaultExecutor> exec,
+                const device_matrix_data<ValueType, IndexType>& in,
+                array<matrix_data_entry<ValueType, IndexType>>& out)
+{
+    const auto in_rows = in.get_const_row_idxs();
+    const auto in_cols = in.get_const_col_idxs();
+    const auto in_vals = in.get_const_values();
+    auto out_data = out.get_data();
+#pragma omp parallel for
+    for (auto i = 0; i < static_cast<int>(in.get_num_stored_elements()); ++i) {
+        out_data[i] = {in_rows[i], in_cols[i], in_vals[i]};
+    }
+}
+
+
+template <typename ValueType, typename IndexType>
+void aos_to_soa(std::shared_ptr<const DefaultExecutor> exec,
+                const array<matrix_data_entry<ValueType, IndexType>>& in,
+                device_matrix_data<ValueType, IndexType>& out)
+{
+    const auto in_data = in.get_const_data();
+    auto out_rows = out.get_row_idxs();
+    auto out_cols = out.get_col_idxs();
+    auto out_vals = out.get_values();
+#pragma omp parallel for
+    for (auto i = 0; i < static_cast<int>(in.get_size()); ++i) {
+        out_rows[i] = in_data[i].row;
+        out_cols[i] = in_data[i].column;
+        out_vals[i] = in_data[i].value;
+    }
+}
+
+
+template <typename ValueType, typename IndexType>
 void remove_zeros(std::shared_ptr<const DefaultExecutor> exec,
                   array<ValueType>& values, array<IndexType>& row_idxs,
                   array<IndexType>& col_idxs)

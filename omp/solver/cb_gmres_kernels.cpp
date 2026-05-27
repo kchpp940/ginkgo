@@ -454,9 +454,6 @@ GKO_INSTANTIATE_FOR_EACH_CB_GMRES_CONST_TYPE(
     GKO_DECLARE_CB_GMRES_SOLVE_KRYLOV_KERNEL);
 
 
-
-#include "core/solver/cb_gmres_kernel_instantiations.hpp"
-
 }  // namespace cb_gmres
 }  // namespace omp
 

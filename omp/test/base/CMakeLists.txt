@@ -1,2 +1,2 @@
-ginkgo_create_omp_test(kernel_launch)
-ginkgo_create_omp_test(index_set)
+gko_test_omp(kernel_launch)
+gko_test_omp(index_set)

@@ -21,6 +21,7 @@ void sparselib_ic(std::shared_ptr<const DefaultExecutor> exec,
 
 
 #include "core/factorization/ic_kernel_instantiations.hpp"
+}  // namespace ic_factorization
 }  // namespace omp
 }  // namespace kernels
 }  // namespace gko

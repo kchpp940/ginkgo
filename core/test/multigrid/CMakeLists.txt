@@ -1,2 +1,2 @@
-ginkgo_create_test(pgm)
-ginkgo_create_test(fixed_coarsening)
+gko_test_core(pgm)
+gko_test_core(fixed_coarsening)

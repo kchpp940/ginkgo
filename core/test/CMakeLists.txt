@@ -1,4 +1,4 @@
-include(${PROJECT_SOURCE_DIR}/cmake/create_test.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/test_entry.cmake)
 
 add_subdirectory(gtest)
 add_subdirectory(accessor)

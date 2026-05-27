@@ -5,6 +5,13 @@ list(
     GKO_UNIFIED_COMMON_SOURCES
     ${PROJECT_SOURCE_DIR}/common/unified/matrix/dense_kernels.instantiate.cpp
 )
+# Remove unified source files that are already implemented in omp/
+foreach(src ${GKO_UNIFIED_COMMON_SOURCES})
+    string(REPLACE "${PROJECT_SOURCE_DIR}/common/unified/" "omp/" omp_src "${src}")
+    if(EXISTS "${PROJECT_SOURCE_DIR}/${omp_src}")
+        list(REMOVE_ITEM GKO_UNIFIED_COMMON_SOURCES "${src}")
+    endif()
+endforeach()
 target_sources(
     ginkgo_omp
     PRIVATE
@@ -17,11 +24,8 @@ target_sources(
         base/scoped_device_id.cpp
         base/version.cpp
         components/prefix_sum_kernels.cpp
-        distributed/assembly_kernels.cpp
         distributed/index_map_kernels.cpp
         distributed/matrix_kernels.cpp
-        distributed/partition_helpers_kernels.cpp
-        distributed/partition_kernels.cpp
         distributed/vector_kernels.cpp
         factorization/cholesky_kernels.cpp
         factorization/elimination_forest_kernels.cpp
@@ -36,19 +40,10 @@ target_sources(
         matrix/batch_csr_kernels.cpp
         matrix/batch_dense_kernels.cpp
         matrix/batch_ell_kernels.cpp
-        matrix/coo_kernels.cpp
-        matrix/csr_kernels.cpp
-        matrix/dense_kernels.cpp
-        matrix/diagonal_kernels.cpp
-        matrix/ell_kernels.cpp
         matrix/fbcsr_kernels.cpp
         matrix/fft_kernels.cpp
-        matrix/sellp_kernels.cpp
-        matrix/sparsity_csr_kernels.cpp
-        multigrid/pgm_kernels.cpp
         preconditioner/batch_jacobi_kernels.cpp
         preconditioner/isai_kernels.cpp
-        preconditioner/jacobi_kernels.cpp
         preconditioner/sor_kernels.cpp
         reorder/rcm_kernels.cpp
         solver/batch_bicgstab_kernels.cpp

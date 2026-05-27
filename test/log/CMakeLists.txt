@@ -1,1 +1,1 @@
-ginkgo_create_common_and_reference_test(profiler_hook)
+gko_test_device_and_reference(profiler_hook)

@@ -1,4 +1,4 @@
-ginkgo_create_common_and_reference_test(
+gko_test_mpi_common(
     schwarz
     MPI_SIZE
     3

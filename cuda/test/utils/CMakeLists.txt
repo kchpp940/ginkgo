@@ -1,1 +1,1 @@
-ginkgo_create_cuda_test(assertions_test)
+gko_test_cuda(assertions_test)

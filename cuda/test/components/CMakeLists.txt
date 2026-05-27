@@ -1,4 +1,4 @@
-ginkgo_create_cuda_test(cooperative_groups)
-ginkgo_create_cuda_test(merging)
-ginkgo_create_cuda_test(searching)
-ginkgo_create_cuda_test(sorting)
+gko_test_cuda(cooperative_groups)
+gko_test_cuda(merging)
+gko_test_cuda(searching)
+gko_test_cuda(sorting)
