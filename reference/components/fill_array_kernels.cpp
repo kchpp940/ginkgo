@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <numeric>
 #include <type_traits>
@@ -22,7 +21,6 @@ void fill_array(std::shared_ptr<const DefaultExecutor> exec, ValueType* array,
     std::fill_n(array, n, val);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_TEMPLATE_TYPE(GKO_DECLARE_FILL_ARRAY_KERNEL);
 template GKO_DECLARE_FILL_ARRAY_KERNEL(bool);
 template GKO_DECLARE_FILL_ARRAY_KERNEL(char);
 template GKO_DECLARE_FILL_ARRAY_KERNEL(uint16);
@@ -39,10 +37,15 @@ void fill_seq_array(std::shared_ptr<const DefaultExecutor> exec,
     std::iota(array, array + n, 0);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_TEMPLATE_TYPE(GKO_DECLARE_FILL_SEQ_ARRAY_KERNEL);
 
+
+
+#include "core/components/fill_array_kernel_instantiations.hpp"
 
 }  // namespace components
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

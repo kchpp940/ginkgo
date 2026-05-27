@@ -17,7 +17,6 @@
 #include "common/cuda_hip/components/atomic.hpp"
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -132,8 +131,6 @@ void build_starting_indices(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_PARTITION_BUILD_STARTING_INDICES);
 
 
 void build_ranges_by_part(std::shared_ptr<const DefaultExecutor> exec,
@@ -166,7 +163,13 @@ void build_ranges_by_part(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
+
+#include "core/distributed/partition_kernel_instantiations.hpp"
+
 }  // namespace partition
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

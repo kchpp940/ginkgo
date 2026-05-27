@@ -6,7 +6,6 @@
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 
-
 namespace gko {
 namespace kernels {
 namespace reference {
@@ -17,7 +16,6 @@ namespace reference {
  */
 namespace set_all_statuses {
 
-
 void set_all_statuses(std::shared_ptr<const ReferenceExecutor> exec,
                       uint8 stoppingId, bool setFinalized,
                       array<stopping_status>& stop_status)
@@ -27,8 +25,9 @@ void set_all_statuses(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-
 }  // namespace set_all_statuses
 }  // namespace reference
+
 }  // namespace kernels
+
 }  // namespace gko

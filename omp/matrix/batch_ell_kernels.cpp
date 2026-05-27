@@ -12,7 +12,6 @@
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/base/batch_struct.hpp"
 #include "core/matrix/batch_struct.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "reference/base/batch_struct.hpp"
 #include "reference/matrix/batch_ell_kernels.hpp"
 #include "reference/matrix/batch_struct.hpp"
@@ -42,8 +41,6 @@ void simple_apply(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE(
-    GKO_DECLARE_BATCH_ELL_SIMPLE_APPLY_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -72,8 +69,6 @@ void advanced_apply(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE(
-    GKO_DECLARE_BATCH_ELL_ADVANCED_APPLY_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -99,8 +94,6 @@ void scale(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE(
-    GKO_DECLARE_BATCH_ELL_SCALE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -123,11 +116,15 @@ void add_scaled_identity(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE(
-    GKO_DECLARE_BATCH_ELL_ADD_SCALED_IDENTITY_KERNEL);
 
+
+
+#include "core/matrix/batch_ell_kernel_instantiations.hpp"
 
 }  // namespace batch_ell
 }  // namespace omp
+
+
 }  // namespace kernels
+
 }  // namespace gko

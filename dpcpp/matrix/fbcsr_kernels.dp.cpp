@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/fbcsr_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <algorithm>
 
@@ -33,7 +32,6 @@ void spmv(std::shared_ptr<const DpcppExecutor> exec,
           matrix::view::dense<const ValueType> b,
           matrix::view::dense<ValueType> c) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_FBCSR_SPMV_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -44,8 +42,6 @@ void advanced_spmv(std::shared_ptr<const DpcppExecutor> exec,
                    matrix::view::dense<const ValueType> beta,
                    matrix::view::dense<ValueType> c) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_ADVANCED_SPMV_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -55,8 +51,6 @@ void fill_in_matrix_data(std::shared_ptr<const DefaultExecutor> exec,
                          array<IndexType>& col_idxs,
                          array<ValueType>& values) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_FILL_IN_MATRIX_DATA_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -64,8 +58,6 @@ void fill_in_dense(std::shared_ptr<const DpcppExecutor> exec,
                    const matrix::Fbcsr<ValueType, IndexType>* source,
                    matrix::view::dense<ValueType> result) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_FILL_IN_DENSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -74,8 +66,6 @@ void convert_to_csr(const std::shared_ptr<const DpcppExecutor> exec,
                     matrix::Csr<ValueType, IndexType>* result)
     GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_CONVERT_TO_CSR_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -83,8 +73,6 @@ void transpose(std::shared_ptr<const DpcppExecutor> exec,
                const matrix::Fbcsr<ValueType, IndexType>* orig,
                matrix::Fbcsr<ValueType, IndexType>* trans) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_TRANSPOSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -93,8 +81,6 @@ void conj_transpose(std::shared_ptr<const DpcppExecutor> exec,
                     matrix::Fbcsr<ValueType, IndexType>* trans)
     GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_CONJ_TRANSPOSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -103,8 +89,6 @@ void is_sorted_by_column_index(
     const matrix::Fbcsr<ValueType, IndexType>* to_check,
     bool& is_sorted) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_IS_SORTED_BY_COLUMN_INDEX);
 
 
 template <typename ValueType, typename IndexType>
@@ -112,8 +96,6 @@ void sort_by_column_index(const std::shared_ptr<const DpcppExecutor> exec,
                           matrix::Fbcsr<ValueType, IndexType>* to_sort)
     GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_SORT_BY_COLUMN_INDEX);
 
 
 template <typename ValueType, typename IndexType>
@@ -121,9 +103,9 @@ void extract_diagonal(std::shared_ptr<const DpcppExecutor> exec,
                       const matrix::Fbcsr<ValueType, IndexType>* orig,
                       matrix::Diagonal<ValueType>* diag) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_EXTRACT_DIAGONAL);
 
+
+#include "core/matrix/fbcsr_kernel_instantiations.hpp"
 
 }  // namespace fbcsr
 }  // namespace dpcpp

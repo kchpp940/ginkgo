@@ -10,7 +10,6 @@
 
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/factorization/par_ilut_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/math.hpp"
 #include "dpcpp/components/atomic.dp.hpp"
@@ -69,7 +68,6 @@ void sampleselect_count(std::shared_ptr<const DefaultExecutor> exec,
                             unsigned char* oracles, IndexType* partial_counts, \
                             IndexType* total_counts)
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(DECLARE_SSSS_COUNT);
 
 
 template <typename IndexType>
@@ -90,10 +88,12 @@ sampleselect_bucket<IndexType> sampleselect_find_bucket(
         std::shared_ptr<const DefaultExecutor> exec, IndexType* prefix_sum, \
         IndexType rank)
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(DECLARE_SSSS_FIND_BUCKET);
 
 
 }  // namespace par_ilut_factorization
 }  // namespace dpcpp
 }  // namespace kernels
+
+#include "core/factorization/par_ilut_kernel_instantiations.hpp"
+
 }  // namespace gko

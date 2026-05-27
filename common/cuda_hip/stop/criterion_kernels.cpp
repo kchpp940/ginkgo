@@ -13,7 +13,6 @@
 #include "common/cuda_hip/base/types.hpp"
 #include "common/cuda_hip/components/thread_ids.hpp"
 
-
 namespace gko {
 namespace kernels {
 namespace GKO_DEVICE_NAMESPACE {
@@ -24,9 +23,7 @@ namespace GKO_DEVICE_NAMESPACE {
  */
 namespace set_all_statuses {
 
-
 constexpr int default_block_size = 512;
-
 
 __global__ __launch_bounds__(default_block_size) void set_all_statuses(
     size_type num_elems, uint8 stoppingId, bool setFinalized,
@@ -37,7 +34,6 @@ __global__ __launch_bounds__(default_block_size) void set_all_statuses(
         stop_status[tidx].stop(stoppingId, setFinalized);
     }
 }
-
 
 void set_all_statuses(std::shared_ptr<const DefaultExecutor> exec,
                       uint8 stoppingId, bool setFinalized,
@@ -53,8 +49,9 @@ void set_all_statuses(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-
 }  // namespace set_all_statuses
 }  // namespace GKO_DEVICE_NAMESPACE
+
 }  // namespace kernels
+
 }  // namespace gko

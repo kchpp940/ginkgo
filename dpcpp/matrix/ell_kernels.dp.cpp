@@ -23,7 +23,6 @@
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/dense_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/config.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/helper.hpp"
@@ -451,8 +450,6 @@ void spmv(std::shared_ptr<const DpcppExecutor> exec,
         exec, num_worker_per_row, a, b, c);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ELL_SPMV_KERNEL);
 
 
 template <typename InputValueType, typename MatrixValueType,
@@ -487,9 +484,9 @@ void advanced_spmv(std::shared_ptr<const DpcppExecutor> exec,
         exec, num_worker_per_row, a, b, c, alpha, beta);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ELL_ADVANCED_SPMV_KERNEL);
 
+
+#include "core/matrix/ell_kernel_instantiations.hpp"
 
 }  // namespace ell
 }  // namespace dpcpp

@@ -12,7 +12,6 @@
 #include "core/base/device_matrix_data_kernels.hpp"
 #include "core/base/iterator_factory.hpp"
 #include "core/base/segmented_array.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "reference/distributed/partition_helpers.hpp"
 
 
@@ -116,8 +115,6 @@ void build_mapping(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_INDEX_MAP_BUILD_MAPPING);
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -236,8 +233,6 @@ void map_to_local(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_INDEX_MAP_MAP_TO_LOCAL);
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -295,9 +290,13 @@ void map_to_global(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_INDEX_MAP_MAP_TO_GLOBAL);
+
+#include "core/distributed/index_map_kernel_instantiations.hpp"
+
 }  // namespace index_map
 }  // namespace omp
+
+
 }  // namespace kernels
+
 }  // namespace gko

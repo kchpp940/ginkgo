@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/stop/residual_norm_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <omp.h>
 
@@ -54,8 +53,9 @@ void residual_norm(std::shared_ptr<const OmpExecutor> exec,
     *all_converged = local_all_converged;
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE(
-    GKO_DECLARE_RESIDUAL_NORM_KERNEL);
+
+
+#include "core/stop/residual_norm_kernel_instantiations.hpp"
 
 
 }  // namespace residual_norm
@@ -99,10 +99,15 @@ void implicit_residual_norm(
     *all_converged = local_all_converged;
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IMPLICIT_RESIDUAL_NORM_KERNEL);
 
+
+
+#include "core/stop/implicit_residual_norm_kernel_instantiations.hpp"
 
 }  // namespace implicit_residual_norm
 }  // namespace omp
+
+
 }  // namespace kernels
+
 }  // namespace gko

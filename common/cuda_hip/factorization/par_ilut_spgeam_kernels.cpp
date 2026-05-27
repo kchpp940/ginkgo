@@ -22,7 +22,6 @@
 #include "core/matrix/csr_builder.hpp"
 #include "core/matrix/csr_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -391,11 +390,15 @@ void add_candidates(std::shared_ptr<const DefaultExecutor> exec,
         u_new);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PAR_ILUT_ADD_CANDIDATES_KERNEL);
 
+
+
+#include "core/factorization/par_ilut_spgeam_kernel_instantiations.hpp"
 
 }  // namespace par_ilut_factorization
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

@@ -13,7 +13,6 @@
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/components/prefix_sum_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/config.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/helper.hpp"
@@ -120,7 +119,6 @@ void spmv(std::shared_ptr<const DpcppExecutor> exec,
                 a.col_idxs, b.values, c.values);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_SELLP_SPMV_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -140,9 +138,9 @@ void advanced_spmv(std::shared_ptr<const DpcppExecutor> exec,
                          b.values, beta.values, c.values);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SELLP_ADVANCED_SPMV_KERNEL);
 
+
+#include "core/matrix/sellp_kernel_instantiations.hpp"
 
 }  // namespace sellp
 }  // namespace dpcpp

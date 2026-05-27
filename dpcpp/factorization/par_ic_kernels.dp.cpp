@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/factorization/par_ic_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <sycl/sycl.hpp>
 
@@ -132,8 +131,6 @@ void init_factor(std::shared_ptr<const DefaultExecutor> exec,
                     l_row_ptrs, l_vals, num_rows);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PAR_IC_INIT_FACTOR_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -154,11 +151,15 @@ void compute_factor(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PAR_IC_COMPUTE_FACTOR_KERNEL);
 
+
+
+#include "core/factorization/par_ic_kernel_instantiations.hpp"
 
 }  // namespace par_ic_factorization
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

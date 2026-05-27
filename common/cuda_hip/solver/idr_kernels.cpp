@@ -21,7 +21,6 @@
 #include "common/cuda_hip/components/reduction.hpp"
 #include "common/cuda_hip/components/thread_ids.hpp"
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -590,7 +589,6 @@ void initialize(std::shared_ptr<const DefaultExecutor> exec,
     orthonormalize_subspace_vectors(exec, subspace_vectors);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_INITIALIZE_KERNEL);
 
 
 template <typename ValueType>
@@ -615,7 +613,6 @@ void step_1(std::shared_ptr<const DefaultExecutor> exec, const size_type nrhs,
         stop_status.get_const_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_1_KERNEL);
 
 
 template <typename ValueType>
@@ -640,7 +637,6 @@ void step_2(std::shared_ptr<const DefaultExecutor> exec, const size_type nrhs,
         as_device_type(u.values), u.stride, stop_status.get_const_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_2_KERNEL);
 
 
 template <typename ValueType>
@@ -662,7 +658,6 @@ void step_3(std::shared_ptr<const DefaultExecutor> exec, const size_type nrhs,
                      residual, x, stop_status);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_3_KERNEL);
 
 
 template <typename ValueType>
@@ -682,10 +677,15 @@ void compute_omega(
         stop_status.get_const_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_COMPUTE_OMEGA_KERNEL);
 
+
+
+#include "core/solver/idr_kernel_instantiations.hpp"
 
 }  // namespace idr
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

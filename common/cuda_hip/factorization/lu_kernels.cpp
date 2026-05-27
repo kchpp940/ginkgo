@@ -21,7 +21,6 @@
 #include "common/cuda_hip/components/thread_ids.hpp"
 #include "core/base/allocator.hpp"
 #include "core/matrix/csr_lookup.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -259,7 +258,6 @@ void initialize(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_LU_INITIALIZE);
 
 
 template <typename ValueType, typename IndexType>
@@ -292,7 +290,6 @@ void factorize(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_LU_FACTORIZE);
 
 
 template <typename IndexType>
@@ -321,7 +318,6 @@ void symbolic_factorize_simple(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_LU_SYMMETRIC_FACTORIZE_SIMPLE);
 
 
 struct first_eq_one_functor {
@@ -358,11 +354,15 @@ void symbolic_factorize_simple_finalize(
                     first_eq_one_functor{});
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_LU_SYMMETRIC_FACTORIZE_SIMPLE_FINALIZE);
 
+
+
+#include "core/factorization/lu_kernel_instantiations.hpp"
 
 }  // namespace lu_factorization
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

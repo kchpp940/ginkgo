@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/solver/lower_trs_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 #include <optional>
@@ -44,8 +43,6 @@ void generate(std::shared_ptr<const DpcppExecutor> exec,
               bool unit_diag, const solver::trisolve_algorithm algorithm,
               const size_type num_rhs) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_LOWER_TRS_GENERATE_KERNEL);
 
 
 /**
@@ -62,11 +59,15 @@ void solve(std::shared_ptr<const DpcppExecutor> exec,
            matrix::view::dense<const ValueType> b,
            matrix::view::dense<ValueType> x) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_LOWER_TRS_SOLVE_KERNEL);
 
+
+
+#include "core/solver/lower_trs_kernel_instantiations.hpp"
 
 }  // namespace lower_trs
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

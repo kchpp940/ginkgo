@@ -22,7 +22,6 @@
 #include "core/base/iterator_factory.hpp"
 #include "core/base/mixed_precision_types.hpp"
 #include "core/base/utils.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/csr_accessor_helper.hpp"
@@ -222,8 +221,6 @@ void spmv(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_SPMV_KERNEL);
 
 
 template <typename MatrixValueType, typename InputValueType,
@@ -256,8 +253,6 @@ void advanced_spmv(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_ADVANCED_SPMV_KERNEL);
 
 
 namespace {
@@ -512,8 +507,6 @@ void spgemm(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_SPGEMM_KERNEL);
-
 
 template <typename ValueType, typename IndexType>
 void advanced_spgemm(std::shared_ptr<const OmpExecutor> exec,
@@ -628,8 +621,6 @@ void advanced_spgemm(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_ADVANCED_SPGEMM_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -680,8 +671,6 @@ void spgemm_reuse(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_SPGEMM_REUSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -754,8 +743,6 @@ void advanced_spgemm_reuse(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_ADVANCED_SPGEMM_REUSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -804,8 +791,6 @@ void spgeam(std::shared_ptr<const OmpExecutor> exec,
         [](IndexType, IndexType) {});
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_SPGEAM_KERNEL);
-
 
 template <typename ValueType, typename IndexType>
 void spgeam_numeric(std::shared_ptr<const OmpExecutor> exec,
@@ -831,8 +816,6 @@ void spgeam_numeric(std::shared_ptr<const OmpExecutor> exec,
         [](IndexType, IndexType) {});
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_SPGEAM_NUMERIC_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -855,8 +838,6 @@ void fill_in_dense(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_FILL_IN_DENSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -925,8 +906,6 @@ void convert_to_fbcsr(std::shared_ptr<const DefaultExecutor> exec,
     std::copy(col_idx_vec.begin(), col_idx_vec.end(), col_idxs.get_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_CONVERT_TO_FBCSR_KERNEL);
 
 
 template <typename ValueType, typename IndexType, typename UnaryOperator>
@@ -984,8 +963,6 @@ void transpose(std::shared_ptr<const OmpExecutor> exec,
                             [](const ValueType x) { return x; });
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_TRANSPOSE_KERNEL);
-
 
 template <typename ValueType, typename IndexType>
 void conj_transpose(std::shared_ptr<const OmpExecutor> exec,
@@ -996,8 +973,6 @@ void conj_transpose(std::shared_ptr<const OmpExecutor> exec,
                             [](const ValueType x) { return conj(x); });
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_CONJ_TRANSPOSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1020,8 +995,6 @@ void calculate_nonzeros_per_row_in_span(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_SPAN_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1067,8 +1040,6 @@ void calculate_nonzeros_per_row_in_index_set(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_INDEX_SET_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1100,8 +1071,6 @@ void compute_submatrix(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1160,8 +1129,6 @@ void compute_submatrix_from_index_set(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_FROM_INDEX_SET_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1173,8 +1140,6 @@ void inv_symm_permute(std::shared_ptr<const DefaultExecutor> exec,
     inv_nonsymm_permute(exec, perm, perm, orig, permuted);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_INV_SYMM_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1213,8 +1178,6 @@ void inv_nonsymm_permute(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_INV_NONSYMM_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1251,8 +1214,6 @@ void row_permute(std::shared_ptr<const OmpExecutor> exec, const IndexType* perm,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_ROW_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1290,8 +1251,6 @@ void inv_row_permute(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_INV_ROW_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1303,8 +1262,6 @@ void inv_symm_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
     inv_nonsymm_scale_permute(exec, scale, perm, scale, perm, orig, permuted);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_INV_SYMM_SCALE_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1347,8 +1304,6 @@ void inv_nonsymm_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_INV_NONSYMM_SCALE_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1388,8 +1343,6 @@ void row_scale_permute(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_ROW_SCALE_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1429,8 +1382,6 @@ void inv_row_scale_permute(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_INV_ROW_SCALE_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1452,8 +1403,6 @@ void sort_by_column_index(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_SORT_BY_COLUMN_INDEX);
 
 
 template <typename ValueType, typename IndexType>
@@ -1480,8 +1429,6 @@ void is_sorted_by_column_index(
     is_sorted = local_is_sorted;
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_IS_SORTED_BY_COLUMN_INDEX);
 
 
 template <typename ValueType, typename IndexType>
@@ -1505,8 +1452,6 @@ void extract_diagonal(std::shared_ptr<const OmpExecutor> exec,
         }
     }
 }
-
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_EXTRACT_DIAGONAL);
 
 
 template <typename ValueType, typename IndexType>
@@ -1533,8 +1478,6 @@ void check_diagonal_entries_exist(std::shared_ptr<const OmpExecutor> exec,
     has_all_diags = l_has_all_diags;
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_CHECK_DIAGONAL_ENTRIES_EXIST);
 
 
 template <typename ValueType, typename IndexType>
@@ -1562,8 +1505,6 @@ void add_scaled_identity(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_ADD_SCALED_IDENTITY_KERNEL);
 
 
 template <typename IndexType>
@@ -1684,9 +1625,9 @@ void build_lookup(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_CSR_BUILD_LOOKUP_KERNEL);
 
 
+#include "core/matrix/csr_kernel_instantiations.hpp"
 }  // namespace csr
 }  // namespace omp
 }  // namespace kernels

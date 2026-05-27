@@ -9,7 +9,6 @@
 #include <ginkgo/core/base/types.hpp>
 
 #include "core/base/types.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/helper.hpp"
 #include "dpcpp/components/prefix_sum.dp.hpp"
 #include "dpcpp/synthesizer/implementation_selection.hpp"
@@ -65,13 +64,18 @@ void prefix_sum_nonnegative(std::shared_ptr<const DpcppExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PREFIX_SUM_NONNEGATIVE_KERNEL);
 
 // instantiate for size_type as well, as this is used in the Sellp format
 template GKO_DECLARE_PREFIX_SUM_NONNEGATIVE_KERNEL(size_type);
 
 
+
+#include "core/components/prefix_sum_kernel_instantiations.hpp"
+
 }  // namespace components
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

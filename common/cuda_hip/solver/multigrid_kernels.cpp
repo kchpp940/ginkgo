@@ -15,7 +15,6 @@
 #include "common/cuda_hip/components/thread_ids.hpp"
 #include "core/base/array_access.hpp"
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -141,7 +140,6 @@ void kcycle_step_1(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_MULTIGRID_KCYCLE_STEP_1_KERNEL);
 
 
 template <typename ValueType>
@@ -170,7 +168,6 @@ void kcycle_step_2(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_MULTIGRID_KCYCLE_STEP_2_KERNEL);
 
 
 template <typename ValueType>
@@ -194,11 +191,15 @@ void kcycle_check_stop(std::shared_ptr<const DefaultExecutor> exec,
     is_stop = get_element(dis_stop, 0);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE(
-    GKO_DECLARE_MULTIGRID_KCYCLE_CHECK_STOP_KERNEL);
 
+
+
+#include "core/solver/multigrid_kernel_instantiations.hpp"
 
 }  // namespace multigrid
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

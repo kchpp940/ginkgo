@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/diagonal_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <omp.h>
 
@@ -44,11 +43,8 @@ void apply_to_csr(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DIAGONAL_APPLY_TO_CSR_KERNEL);
 
-
-}  // namespace diagonal
+#include "core/matrix/diagonal_kernel_instantiations.hpp"
 }  // namespace omp
 }  // namespace kernels
 }  // namespace gko

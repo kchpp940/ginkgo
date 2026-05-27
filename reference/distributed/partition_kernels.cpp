@@ -7,7 +7,6 @@
 #include <ginkgo/core/base/math.hpp>
 
 #include "core/base/segmented_array.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -45,7 +44,6 @@ void build_from_contiguous(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_PARTITION_BUILD_FROM_CONTIGUOUS);
 
 
 template <typename GlobalIndexType>
@@ -68,7 +66,6 @@ void build_from_mapping(std::shared_ptr<const DefaultExecutor> exec,
     range_bounds[range_idx] = static_cast<GlobalIndexType>(mapping.get_size());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_PARTITION_BUILD_FROM_MAPPING);
 
 
 template <typename GlobalIndexType>
@@ -89,7 +86,6 @@ void build_ranges_from_global_size(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_PARTITION_BUILD_FROM_GLOBAL_SIZE);
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -111,8 +107,6 @@ void build_starting_indices(std::shared_ptr<const DefaultExecutor> exec,
     num_empty_parts = std::count(sizes, sizes + num_parts, 0);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_PARTITION_BUILD_STARTING_INDICES);
 
 
 void build_ranges_by_part(std::shared_ptr<const DefaultExecutor> exec,
@@ -156,10 +150,14 @@ void has_ordered_parts(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_PARTITION_IS_ORDERED);
+
+
+#include "core/distributed/partition_kernel_instantiations.hpp"
 
 }  // namespace partition
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

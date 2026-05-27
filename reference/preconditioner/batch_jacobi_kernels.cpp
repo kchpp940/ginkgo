@@ -7,7 +7,6 @@
 #include "core/base/batch_struct.hpp"
 #include "core/matrix/batch_struct.hpp"
 #include "core/solver/batch_dispatch.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "reference/base/batch_struct.hpp"
 #include "reference/matrix/batch_struct.hpp"
 #include "reference/preconditioner/batch_block_jacobi.hpp"
@@ -71,8 +70,6 @@ void extract_common_blocks_pattern(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE(
-    GKO_DECLARE_BATCH_BLOCK_JACOBI_EXTRACT_PATTERN_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -97,11 +94,15 @@ void compute_block_jacobi(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE(
-    GKO_DECLARE_BATCH_BLOCK_JACOBI_COMPUTE_KERNEL);
 
+
+
+#include "core/preconditioner/batch_jacobi_kernel_instantiations.hpp"
 
 }  // namespace batch_jacobi
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

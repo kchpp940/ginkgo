@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/distributed/matrix_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 
@@ -28,11 +27,15 @@ void separate_diag_off_diag(
     array<GlobalIndexType>& off_diag_col_idxs,
     array<ValueType>& off_diag_values) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_SEPARATE_DIAG_OFF_DIAG);
 
+
+
+#include "core/distributed/matrix_kernel_instantiations.hpp"
 
 }  // namespace distributed_matrix
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

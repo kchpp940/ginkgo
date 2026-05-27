@@ -26,7 +26,6 @@
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/factorization/elimination_forest_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -304,8 +303,6 @@ void compute_skeleton_tree(std::shared_ptr<const DefaultExecutor> exec,
                                      out_row_ptrs);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_ELIMINATION_FOREST_COMPUTE_SKELETON_TREE);
 
 
 template <typename IndexType>
@@ -362,11 +359,15 @@ void from_factor(std::shared_ptr<const DefaultExecutor> exec,
     build_children_from_parents(exec, forest);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ELIMINATION_FOREST_FROM_FACTOR);
 
+
+
+#include "core/factorization/elimination_forest_kernel_instantiations.hpp"
 
 }  // namespace elimination_forest
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

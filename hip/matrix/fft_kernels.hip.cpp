@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/fft_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <array>
 
@@ -157,7 +156,6 @@ void fft(std::shared_ptr<const DefaultExecutor> exec,
     handle.execute(b.values, x.values, inverse);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE_BASE(GKO_DECLARE_FFT_KERNEL);
 
 
 template <typename ValueType>
@@ -172,7 +170,6 @@ void fft2(std::shared_ptr<const DefaultExecutor> exec,
     handle.execute(b.values, x.values, inverse);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE_BASE(GKO_DECLARE_FFT2_KERNEL);
 
 
 template <typename ValueType>
@@ -187,10 +184,15 @@ void fft3(std::shared_ptr<const DefaultExecutor> exec,
     handle.execute(b.values, x.values, inverse);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE_BASE(GKO_DECLARE_FFT3_KERNEL);
 
+
+
+#include "core/matrix/fft_kernel_instantiations.hpp"
 
 }  // namespace fft
 }  // namespace hip
+
+
 }  // namespace kernels
+
 }  // namespace gko

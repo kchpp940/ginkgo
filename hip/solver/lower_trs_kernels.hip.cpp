@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/solver/lower_trs_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 #include <optional>
@@ -50,8 +49,6 @@ void generate(std::shared_ptr<const HipExecutor> exec,
                                           false, unit_diag);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_LOWER_TRS_GENERATE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -68,11 +65,15 @@ void solve(std::shared_ptr<const HipExecutor> exec,
                                        *trans_x, b, x);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_LOWER_TRS_SOLVE_KERNEL);
 
+
+
+#include "core/solver/lower_trs_kernel_instantiations.hpp"
 
 }  // namespace lower_trs
 }  // namespace hip
+
+
 }  // namespace kernels
+
 }  // namespace gko

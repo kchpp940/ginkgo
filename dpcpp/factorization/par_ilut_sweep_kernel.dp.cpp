@@ -16,7 +16,6 @@
 #include "core/matrix/csr_builder.hpp"
 #include "core/matrix/csr_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/math.hpp"
 #include "dpcpp/base/types.hpp"
@@ -222,11 +221,12 @@ void compute_l_u_factors(
         u_csc);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PAR_ILUT_COMPUTE_LU_FACTORS_KERNEL);
 
 
 }  // namespace par_ilut_factorization
 }  // namespace dpcpp
 }  // namespace kernels
+
+#include "core/factorization/par_ilut_kernel_instantiations.hpp"
+
 }  // namespace gko

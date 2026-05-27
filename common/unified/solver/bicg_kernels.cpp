@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/solver/bicg_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/math.hpp>
 
@@ -64,7 +63,6 @@ void initialize(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_BICG_INITIALIZE_KERNEL);
 
 
 template <typename ValueType>
@@ -92,7 +90,6 @@ void step_1(std::shared_ptr<const DefaultExecutor> exec,
         row_vector(prev_rho), stop_status);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_BICG_STEP_1_KERNEL);
 
 
 template <typename ValueType>
@@ -122,10 +119,15 @@ void step_2(std::shared_ptr<const DefaultExecutor> exec,
         row_vector(beta), row_vector(rho), stop_status);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_BICG_STEP_2_KERNEL);
 
+
+
+#include "core/solver/bicg_kernel_instantiations.hpp"
 
 }  // namespace bicg
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

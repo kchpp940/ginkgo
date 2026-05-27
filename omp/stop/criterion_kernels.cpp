@@ -6,7 +6,6 @@
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 
-
 namespace gko {
 namespace kernels {
 namespace omp {
@@ -17,7 +16,6 @@ namespace omp {
  */
 namespace set_all_statuses {
 
-
 void set_all_statuses(std::shared_ptr<const OmpExecutor> exec, uint8 stoppingId,
                       bool setFinalized, array<stopping_status>& stop_status)
 {
@@ -27,8 +25,9 @@ void set_all_statuses(std::shared_ptr<const OmpExecutor> exec, uint8 stoppingId,
     }
 }
 
-
 }  // namespace set_all_statuses
 }  // namespace omp
+
 }  // namespace kernels
+
 }  // namespace gko

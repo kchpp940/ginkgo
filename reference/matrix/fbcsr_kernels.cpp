@@ -25,7 +25,6 @@
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/fbcsr_builder.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -76,7 +75,6 @@ void spmv(const std::shared_ptr<const ReferenceExecutor>,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_FBCSR_SPMV_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -124,8 +122,6 @@ void advanced_spmv(const std::shared_ptr<const ReferenceExecutor>,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_ADVANCED_SPMV_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -182,8 +178,6 @@ void fill_in_matrix_data(std::shared_ptr<const DefaultExecutor> exec,
     std::copy(col_idx_vec.begin(), col_idx_vec.end(), col_idxs.get_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_FILL_IN_MATRIX_DATA_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -218,8 +212,6 @@ void fill_in_dense(const std::shared_ptr<const ReferenceExecutor>,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_FILL_IN_DENSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -277,8 +269,6 @@ void convert_to_csr(const std::shared_ptr<const ReferenceExecutor>,
         static_cast<IndexType>(source->get_num_stored_elements());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_CONVERT_TO_CSR_KERNEL);
 
 
 template <typename ValueType, typename IndexType, typename UnaryOperator,
@@ -359,8 +349,6 @@ void transpose(std::shared_ptr<const ReferenceExecutor> exec,
                             [](const ValueType x) { return x; });
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_TRANSPOSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -372,8 +360,6 @@ void conj_transpose(std::shared_ptr<const ReferenceExecutor> exec,
                             [](const ValueType x) { return conj(x); });
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_CONJ_TRANSPOSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -396,8 +382,6 @@ void is_sorted_by_column_index(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_IS_SORTED_BY_COLUMN_INDEX);
 
 
 namespace {
@@ -453,8 +437,6 @@ void sort_by_column_index(const std::shared_ptr<const ReferenceExecutor> exec,
         syn::value_list<int>(), syn::type_list<>(), to_sort);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_SORT_BY_COLUMN_INDEX);
 
 
 template <typename ValueType, typename IndexType>
@@ -492,11 +474,13 @@ void extract_diagonal(std::shared_ptr<const ReferenceExecutor>,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_FBCSR_EXTRACT_DIAGONAL);
 
+#include "core/matrix/fbcsr_kernel_instantiations.hpp"
 
 }  // namespace fbcsr
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

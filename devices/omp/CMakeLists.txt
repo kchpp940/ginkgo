@@ -1,2 +1,1 @@
-
-ginkgo_create_device_object(omp)
+ginkgo_add_object_library(ginkgo_omp_device executor.cpp)

@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/multigrid/pgm_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 
@@ -68,7 +67,6 @@ void match_edge(std::shared_ptr<const DefaultExecutor> exec,
             agg.get_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MATCH_EDGE_KERNEL);
 
 
 template <typename IndexType>
@@ -79,7 +77,6 @@ void sort_agg(std::shared_ptr<const DefaultExecutor> exec, IndexType num,
     thrust::sort(thrust_policy(exec), it, it + num);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_SORT_AGG_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -103,11 +100,15 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
                           vals_it, coarse_key_it, coarse_vals_it);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PGM_COMPUTE_COARSE_COO);
 
+
+
+#include "core/multigrid/pgm_kernel_instantiations.hpp"
 
 }  // namespace pgm
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

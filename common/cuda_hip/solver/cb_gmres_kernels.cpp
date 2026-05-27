@@ -27,7 +27,6 @@
 #include "core/components/fill_array_kernels.hpp"
 #include "core/matrix/dense_kernels.hpp"
 #include "core/solver/cb_gmres_accessor.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -635,8 +634,6 @@ void initialize(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE_BASE(
-    GKO_DECLARE_CB_GMRES_INITIALIZE_KERNEL);
 
 
 template <typename ValueType, typename Accessor3d>
@@ -1040,7 +1037,13 @@ GKO_INSTANTIATE_FOR_EACH_CB_GMRES_CONST_TYPE(
     GKO_DECLARE_CB_GMRES_SOLVE_KRYLOV_KERNEL);
 
 
+
+#include "core/solver/cb_gmres_kernel_instantiations.hpp"
+
 }  // namespace cb_gmres
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

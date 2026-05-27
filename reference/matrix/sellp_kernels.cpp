@@ -10,7 +10,6 @@
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/components/prefix_sum_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -57,7 +56,6 @@ void spmv(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_SELLP_SPMV_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -102,8 +100,6 @@ void advanced_spmv(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SELLP_ADVANCED_SPMV_KERNEL);
 
 
 template <typename IndexType>
@@ -132,8 +128,6 @@ void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
     components::prefix_sum_nonnegative(exec, slice_sets, num_slices + 1);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_SELLP_COMPUTE_SLICE_SETS_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -169,8 +163,6 @@ void fill_in_matrix_data(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SELLP_FILL_IN_MATRIX_DATA_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -203,8 +195,6 @@ void fill_in_dense(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SELLP_FILL_IN_DENSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -240,8 +230,6 @@ void count_nonzeros_per_row(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SELLP_COUNT_NONZEROS_PER_ROW_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -287,8 +275,6 @@ void convert_to_csr(
     result_row_ptrs[num_rows] = cur_ptr;
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SELLP_CONVERT_TO_CSR_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -324,11 +310,13 @@ void extract_diagonal(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SELLP_EXTRACT_DIAGONAL_KERNEL);
 
+#include "core/matrix/sellp_kernel_instantiations.hpp"
 
 }  // namespace sellp
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

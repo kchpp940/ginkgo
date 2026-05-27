@@ -5,7 +5,6 @@
 #include "core/distributed/vector_kernels.hpp"
 
 #include "core/components/prefix_sum_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "reference/distributed/partition_helpers.hpp"
 
 
@@ -43,11 +42,15 @@ void build_local(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_DISTRIBUTED_VECTOR_BUILD_LOCAL);
 
+
+
+#include "core/distributed/vector_kernel_instantiations.hpp"
 
 }  // namespace distributed_vector
 }  // namespace omp
+
+
 }  // namespace kernels
+
 }  // namespace gko

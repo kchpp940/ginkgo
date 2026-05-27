@@ -15,7 +15,6 @@
 
 #include "accessor/reduced_row_major.hpp"
 #include "core/base/mixed_precision_types.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -178,8 +177,6 @@ void spmv(std::shared_ptr<const OmpExecutor> exec,
     spmv_blocked<4>(exec, a, b, c, out);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ELL_SPMV_KERNEL);
 
 
 template <typename InputValueType, typename MatrixValueType,
@@ -223,11 +220,8 @@ void advanced_spmv(std::shared_ptr<const OmpExecutor> exec,
     spmv_blocked<4>(exec, a, b, c, out);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ELL_ADVANCED_SPMV_KERNEL);
 
-
-}  // namespace ell
+#include "core/matrix/ell_kernel_instantiations.hpp"
 }  // namespace omp
 }  // namespace kernels
 }  // namespace gko

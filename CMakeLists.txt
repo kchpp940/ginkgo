@@ -253,7 +253,6 @@ include(cmake/build_type_helpers.cmake)
 # Load other CMake helpers
 include(cmake/build_helpers.cmake)
 include(cmake/install_helpers.cmake)
-include(cmake/backend_helpers.cmake)
 include(cmake/compiler_features.cmake)
 include(cmake/generate_ginkgo_hpp.cmake)
 
@@ -516,7 +515,6 @@ else()
 endif()
 
 ginkgo_generate_ginkgo_hpp()
-ginkgo_initialize_backends()
 configure_file(
     ${Ginkgo_SOURCE_DIR}/include/ginkgo/config.hpp.in
     ${Ginkgo_BINARY_DIR}/include/ginkgo/config.hpp
@@ -533,18 +531,21 @@ configure_file(
 # propagated to the other parts of Ginkgo in case of building as static libraries
 add_subdirectory(devices) # Basic device functionalities. Always compiled.
 add_subdirectory(common) # Import list of unified kernel source files
-
-# Create stub libraries for disabled backends first, so they can be linked
-add_subdirectory(core/device_hooks)
-
-# Add backend directories based on enabled backends
-foreach(backend ${GINKGO_BACKENDS})
-    ginkgo_backend_is_enabled("${backend}" is_enabled)
-    if(is_enabled)
-        ginkgo_get_backend_var("${backend}" "NAMESPACE" backend_namespace)
-        add_subdirectory("${backend_namespace}")
-    endif()
-endforeach()
+if(GINKGO_BUILD_CUDA)
+    add_subdirectory(cuda) # High-performance kernels for NVIDIA GPUs
+endif()
+if(GINKGO_BUILD_REFERENCE)
+    add_subdirectory(reference) # Reference kernel implementations
+endif()
+if(GINKGO_BUILD_HIP)
+    add_subdirectory(hip) # High-performance kernels for AMD or NVIDIA GPUs
+endif()
+if(GINKGO_BUILD_SYCL)
+    add_subdirectory(dpcpp) # High-performance DPC++ kernels
+endif()
+if(GINKGO_BUILD_OMP)
+    add_subdirectory(omp) # High-performance omp kernels
+endif()
 add_subdirectory(core) # Core Ginkgo types and top-level functions
 add_subdirectory(include) # Public API self-contained check
 if(GINKGO_BUILD_TESTS)
@@ -630,7 +631,6 @@ endif()
 ginkgo_modify_flags(CMAKE_CUDA_FLAGS)
 ginkgo_modify_flags(CMAKE_CUDA_FLAGS_DEBUG)
 ginkgo_modify_flags(CMAKE_CUDA_FLAGS_RELEASE)
-
 ginkgo_install()
 ginkgo_export_binary_dir()
 

@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/factorization/ilu_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -21,9 +20,9 @@ template <typename ValueType, typename IndexType>
 void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
                    matrix::Csr<ValueType, IndexType>* m) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ILU_SPARSELIB_ILU_KERNEL);
 
+
+#include "core/factorization/ilu_kernel_instantiations.hpp"
 
 }  // namespace ilu_factorization
 }  // namespace dpcpp

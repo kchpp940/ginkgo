@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/preconditioner/sor_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 
@@ -33,8 +32,6 @@ void initialize_weighted_l(
             [](auto val) { return val; }));
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SOR_INITIALIZE_WEIGHTED_L);
 
 
 template <typename ValueType, typename IndexType>
@@ -61,11 +58,15 @@ void initialize_weighted_l_u(
             }));
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_SOR_INITIALIZE_WEIGHTED_L_U);
 
+
+
+#include "core/preconditioner/sor_kernel_instantiations.hpp"
 
 }  // namespace sor
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

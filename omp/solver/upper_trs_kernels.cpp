@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/solver/upper_trs_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 #include <optional>
@@ -49,8 +48,6 @@ void generate(std::shared_ptr<const OmpExecutor> exec,
     // "analysis" phase for the triangular matrix.
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_UPPER_TRS_GENERATE_KERNEL);
 
 
 /**
@@ -94,11 +91,15 @@ void solve(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_UPPER_TRS_SOLVE_KERNEL);
 
+
+
+#include "core/solver/upper_trs_kernel_instantiations.hpp"
 
 }  // namespace upper_trs
 }  // namespace omp
+
+
 }  // namespace kernels
+
 }  // namespace gko

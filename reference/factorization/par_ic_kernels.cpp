@@ -8,7 +8,6 @@
 #include <ginkgo/core/matrix/csr.hpp>
 
 #include "core/base/utils.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -46,8 +45,6 @@ void init_factor(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PAR_IC_INIT_FACTOR_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -96,11 +93,15 @@ void compute_factor(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PAR_IC_COMPUTE_FACTOR_KERNEL);
 
+
+
+#include "core/factorization/par_ic_kernel_instantiations.hpp"
 
 }  // namespace par_ic_factorization
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

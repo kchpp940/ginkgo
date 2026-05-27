@@ -11,7 +11,6 @@
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/config.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/math.hpp"
@@ -194,11 +193,12 @@ void apply(syn::value_list<int, max_block_size>,
         const preconditioner::block_interleaved_storage_scheme<IndexType>&,   \
         const ValueType*, size_type, ValueType*, size_type)
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    DECLARE_JACOBI_SIMPLE_APPLY_INSTANTIATION);
 
 
 }  // namespace jacobi
 }  // namespace dpcpp
 }  // namespace kernels
+
+#include "core/preconditioner/jacobi_kernel_instantiations.hpp"
+
 }  // namespace gko

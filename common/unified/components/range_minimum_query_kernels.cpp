@@ -10,7 +10,6 @@
 #include "core/base/intrinsics.hpp"
 #include "core/components/bit_packed_storage.hpp"
 #include "core/components/range_minimum_query.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -92,8 +91,6 @@ void compute_lookup_inside_blocks(
 #endif
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_RANGE_MINIMUM_QUERY_COMPUTE_LOOKUP_SMALL_KERNEL);
 
 
 template <typename IndexType>
@@ -175,11 +172,15 @@ void compute_lookup_across_blocks(
 #endif
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_RANGE_MINIMUM_QUERY_COMPUTE_LOOKUP_LARGE_KERNEL);
 
+
+
+#include "core/components/range_minimum_query_kernel_instantiations.hpp"
 
 }  // namespace range_minimum_query
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

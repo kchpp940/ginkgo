@@ -16,7 +16,6 @@
 #include <ginkgo/core/base/math.hpp>
 
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/base/config.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/math.hpp"
@@ -783,7 +782,6 @@ void initialize(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
     orthonormalize_subspace_vectors(exec, subspace_vectors);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_INITIALIZE_KERNEL);
 
 
 template <typename ValueType>
@@ -808,7 +806,6 @@ void step_1(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
                   v.stride, stop_status.get_const_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_1_KERNEL);
 
 
 template <typename ValueType>
@@ -834,7 +831,6 @@ void step_2(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
                   stop_status.get_const_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_2_KERNEL);
 
 
 template <typename ValueType>
@@ -856,7 +852,6 @@ void step_3(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
                      residual, x, stop_status);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_3_KERNEL);
 
 
 template <typename ValueType>
@@ -876,10 +871,15 @@ void compute_omega(
         stop_status.get_const_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_COMPUTE_OMEGA_KERNEL);
 
+
+
+#include "core/solver/idr_kernel_instantiations.hpp"
 
 }  // namespace idr
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

@@ -13,7 +13,6 @@
 #include "common/cuda_hip/base/types.hpp"
 #include "common/cuda_hip/components/thread_ids.hpp"
 #include "core/base/array_access.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -91,8 +90,9 @@ void residual_norm(std::shared_ptr<const DefaultExecutor> exec,
     *one_changed = get_element(device_storage, 1);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE(
-    GKO_DECLARE_RESIDUAL_NORM_KERNEL);
+
+
+#include "core/stop/residual_norm_kernel_instantiations.hpp"
 
 
 }  // namespace residual_norm
@@ -170,10 +170,15 @@ void implicit_residual_norm(
     *one_changed = get_element(device_storage, 1);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IMPLICIT_RESIDUAL_NORM_KERNEL);
 
+
+
+#include "core/stop/implicit_residual_norm_kernel_instantiations.hpp"
 
 }  // namespace implicit_residual_norm
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

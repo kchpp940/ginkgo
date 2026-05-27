@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/coo_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/math.hpp>
 
@@ -38,7 +37,6 @@ void extract_diagonal(std::shared_ptr<const DefaultExecutor> exec,
         diag->get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_COO_EXTRACT_DIAGONAL_KERNEL);
 
 
@@ -58,7 +56,6 @@ void fill_in_dense(std::shared_ptr<const DefaultExecutor> exec,
         result);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_COO_FILL_IN_DENSE_KERNEL);
 
 
@@ -74,10 +71,15 @@ void conj_array(std::shared_ptr<const DefaultExecutor> exec,
         num_elems, values);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_COO_CONJ_ARRAY_KERNEL);
 
+
+
+#include "core/matrix/coo_kernel_instantiations.hpp"
 
 }  // namespace coo
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

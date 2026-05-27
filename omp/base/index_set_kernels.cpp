@@ -14,7 +14,6 @@
 #include <ginkgo/core/base/types.hpp>
 
 #include "core/base/allocator.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -52,8 +51,6 @@ void to_global_indices(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_INDEX_SET_TO_GLOBAL_INDICES_KERNEL);
 
 
 template <typename IndexType>
@@ -112,7 +109,6 @@ void populate_subsets(std::shared_ptr<const DefaultExecutor> exec,
         tmp_subset_superset_index.data() + tmp_subset_superset_index.size()));
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_INDEX_SET_POPULATE_KERNEL);
 
 
 template <typename IndexType>
@@ -144,8 +140,6 @@ void global_to_local(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_INDEX_SET_GLOBAL_TO_LOCAL_KERNEL);
 
 
 template <typename IndexType>
@@ -172,11 +166,15 @@ void local_to_global(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_INDEX_SET_LOCAL_TO_GLOBAL_KERNEL);
 
+
+
+#include "core/base/index_set_kernel_instantiations.hpp"
 
 }  // namespace idx_set
 }  // namespace omp
+
+
 }  // namespace kernels
+
 }  // namespace gko

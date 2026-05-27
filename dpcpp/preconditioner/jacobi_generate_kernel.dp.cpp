@@ -8,7 +8,6 @@
 #include "core/components/fill_array_kernels.hpp"
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "dpcpp/preconditioner/jacobi_common.hpp"
 
 
@@ -62,11 +61,12 @@ void generate(std::shared_ptr<const DpcppExecutor> exec,
         block_pointers.get_const_data(), num_blocks);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_JACOBI_GENERATE_KERNEL);
 
 
 }  // namespace jacobi
 }  // namespace dpcpp
 }  // namespace kernels
+
+#include "core/preconditioner/jacobi_kernel_instantiations.hpp"
+
 }  // namespace gko

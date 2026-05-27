@@ -8,7 +8,6 @@
 
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -31,8 +30,6 @@ void soa_to_aos(std::shared_ptr<const DefaultExecutor> exec,
         in.get_const_col_idxs(), in.get_const_values(), out);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DEVICE_MATRIX_DATA_SOA_TO_AOS_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -51,11 +48,15 @@ void aos_to_soa(std::shared_ptr<const DefaultExecutor> exec,
         out.get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DEVICE_MATRIX_DATA_AOS_TO_SOA_KERNEL);
 
+
+
+#include "core/base/device_matrix_data_kernel_instantiations.hpp"
 
 }  // namespace components
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

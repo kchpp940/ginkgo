@@ -7,7 +7,6 @@
 #include "core/base/allocator.hpp"
 #include "core/base/device_matrix_data_kernels.hpp"
 #include "core/base/iterator_factory.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "reference/distributed/partition_helpers.hpp"
 
 
@@ -87,11 +86,15 @@ void separate_diag_off_diag(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_SEPARATE_DIAG_OFF_DIAG);
 
+
+
+#include "core/distributed/matrix_kernel_instantiations.hpp"
 
 }  // namespace distributed_matrix
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

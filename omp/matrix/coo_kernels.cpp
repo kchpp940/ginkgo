@@ -14,7 +14,6 @@
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/matrix/dense_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "omp/components/atomic.hpp"
 
 
@@ -44,8 +43,6 @@ void spmv(std::shared_ptr<const OmpExecutor> exec,
     spmv2(exec, a, b, c);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_COO_SPMV_KERNEL);
-
 
 template <typename ValueType, typename IndexType>
 void advanced_spmv(std::shared_ptr<const OmpExecutor> exec,
@@ -59,8 +56,6 @@ void advanced_spmv(std::shared_ptr<const OmpExecutor> exec,
     advanced_spmv2(exec, alpha, a, b, c);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_COO_ADVANCED_SPMV_KERNEL);
 
 
 template <int block_size, typename ValueType, typename IndexType>
@@ -305,8 +300,6 @@ void spmv2(std::shared_ptr<const OmpExecutor> exec,
     generic_spmv2(exec, a, b, c, one<ValueType>());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_COO_SPMV2_KERNEL);
-
 
 template <typename ValueType, typename IndexType>
 void advanced_spmv2(std::shared_ptr<const OmpExecutor> exec,
@@ -318,11 +311,8 @@ void advanced_spmv2(std::shared_ptr<const OmpExecutor> exec,
     generic_spmv2(exec, a, b, c, alpha(0, 0));
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_COO_ADVANCED_SPMV2_KERNEL);
 
-
-}  // namespace coo
+#include "core/matrix/coo_kernel_instantiations.hpp"
 }  // namespace omp
 }  // namespace kernels
 }  // namespace gko

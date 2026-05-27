@@ -1,7 +1,7 @@
-
-ginkgo_setup_backend_target(
-    reference
-    SOURCES
+add_library(ginkgo_reference $<TARGET_OBJECTS:ginkgo_reference_device> "")
+target_sources(
+    ginkgo_reference
+    PRIVATE
         base/batch_multi_vector_kernels.cpp
         base/device_matrix_data_kernels.cpp
         base/event_kernels.cpp
@@ -75,6 +75,20 @@ ginkgo_setup_backend_target(
         stop/residual_norm_kernels.cpp
 )
 
+target_link_libraries(ginkgo_reference PUBLIC ginkgo_device)
+target_compile_definitions(
+    ginkgo_reference
+    PRIVATE GKO_COMPILING_REFERENCE GKO_DEVICE_NAMESPACE=reference
+)
+ginkgo_compile_features(ginkgo_reference)
+ginkgo_default_includes(ginkgo_reference)
+ginkgo_install_library(ginkgo_reference)
+
+# TODO FIXME: Currently nvhpc 22.7+ optimizations break the reference jacobi's custom
+# precision implementation (mantissa segmentation)
+#
+# We compile with -O1 to disable the offending optimization. As a side effect,
+# it also improves compile time.
 if(CMAKE_CXX_COMPILER_ID MATCHES "PGI|NVHPC")
     set_source_files_properties(
         preconditioner/jacobi_kernels.cpp
@@ -82,7 +96,9 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "PGI|NVHPC")
     )
 endif()
 
-ginkgo_add_backend_headers_check(reference)
+if(GINKGO_CHECK_CIRCULAR_DEPS)
+    ginkgo_check_headers(ginkgo_reference "")
+endif()
 
 if(GINKGO_BUILD_TESTS)
     add_subdirectory(test)

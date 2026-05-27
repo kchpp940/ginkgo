@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/factorization/par_ilu_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <memory>
 
@@ -90,11 +89,15 @@ void compute_l_u_factors(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PAR_ILU_COMPUTE_L_U_FACTORS_KERNEL);
 
+
+
+#include "core/factorization/par_ilu_kernel_instantiations.hpp"
 
 }  // namespace par_ilu_factorization
 }  // namespace omp
+
+
 }  // namespace kernels
+
 }  // namespace gko

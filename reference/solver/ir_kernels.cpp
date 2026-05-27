@@ -4,7 +4,6 @@
 
 #include "core/solver/ir_kernels.hpp"
 
-
 namespace gko {
 namespace kernels {
 namespace reference {
@@ -15,7 +14,6 @@ namespace reference {
  */
 namespace ir {
 
-
 void initialize(std::shared_ptr<const ReferenceExecutor> exec,
                 array<stopping_status>& stop_status)
 {
@@ -24,8 +22,9 @@ void initialize(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-
 }  // namespace ir
 }  // namespace reference
+
 }  // namespace kernels
+
 }  // namespace gko

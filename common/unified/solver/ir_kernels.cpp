@@ -6,7 +6,6 @@
 
 #include "common/unified/base/kernel_launch.hpp"
 
-
 namespace gko {
 namespace kernels {
 namespace GKO_DEVICE_NAMESPACE {
@@ -17,7 +16,6 @@ namespace GKO_DEVICE_NAMESPACE {
  */
 namespace ir {
 
-
 void initialize(std::shared_ptr<const DefaultExecutor> exec,
                 array<stopping_status>& stop_status)
 {
@@ -26,8 +24,9 @@ void initialize(std::shared_ptr<const DefaultExecutor> exec,
         stop_status.get_size(), stop_status);
 }
 
-
 }  // namespace ir
 }  // namespace GKO_DEVICE_NAMESPACE
+
 }  // namespace kernels
+
 }  // namespace gko

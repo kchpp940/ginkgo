@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/components/reduce_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <numeric>
 
@@ -23,10 +22,15 @@ void reduce_add_array(std::shared_ptr<const DefaultExecutor> exec,
                                         val.get_const_data()[0]);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_TEMPLATE_TYPE(GKO_DECLARE_REDUCE_ADD_ARRAY_KERNEL);
 
+
+
+#include "core/components/reduce_array_kernel_instantiations.hpp"
 
 }  // namespace components
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

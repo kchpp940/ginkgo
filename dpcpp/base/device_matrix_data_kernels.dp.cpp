@@ -5,7 +5,6 @@
 #include <oneapi/dpl/algorithm>
 
 #include "core/base/device_matrix_data_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 
@@ -53,8 +52,6 @@ void remove_zeros(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DEVICE_MATRIX_DATA_REMOVE_ZEROS_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -98,8 +95,6 @@ void sum_duplicates(std::shared_ptr<const DefaultExecutor> exec, size_type,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DEVICE_MATRIX_DATA_SUM_DUPLICATES_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -115,11 +110,15 @@ void sort_row_major(std::shared_ptr<const DefaultExecutor> exec,
     });
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DEVICE_MATRIX_DATA_SORT_ROW_MAJOR_KERNEL);
 
+
+
+#include "core/base/device_matrix_data_kernel_instantiations.hpp"
 
 }  // namespace components
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

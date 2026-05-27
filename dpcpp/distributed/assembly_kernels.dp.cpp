@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/distributed/assembly_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 
@@ -24,11 +23,15 @@ void count_non_owning_entries(
     array<GlobalIndexType>& send_positions,
     array<GlobalIndexType>& original_positions) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_COUNT_NON_OWNING_ENTRIES);
 
+
+
+#include "core/distributed/assembly_kernel_instantiations.hpp"
 
 }  // namespace assembly
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

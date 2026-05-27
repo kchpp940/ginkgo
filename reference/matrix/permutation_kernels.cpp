@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/permutation_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -22,7 +21,6 @@ void invert(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PERMUTATION_INVERT_KERNEL);
 
 
 template <typename IndexType>
@@ -38,10 +36,15 @@ void compose(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PERMUTATION_COMPOSE_KERNEL);
 
+
+
+#include "core/matrix/permutation_kernel_instantiations.hpp"
 
 }  // namespace permutation
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

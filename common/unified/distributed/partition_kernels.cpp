@@ -8,7 +8,6 @@
 #include "common/unified/base/kernel_launch_reduction.hpp"
 #include "core/base/array_access.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -57,7 +56,6 @@ void build_from_contiguous(std::shared_ptr<const DefaultExecutor> exec,
         part_id_mapping.get_size() > 0);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_PARTITION_BUILD_FROM_CONTIGUOUS);
 
 
 template <typename GlobalIndexType>
@@ -99,7 +97,6 @@ void build_from_mapping(std::shared_ptr<const DefaultExecutor> exec,
         range_starting_index, range_bounds, part_ids);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_PARTITION_BUILD_FROM_MAPPING);
 
 
 template <typename GlobalIndexType>
@@ -120,7 +117,6 @@ void build_ranges_from_global_size(std::shared_ptr<const DefaultExecutor> exec,
                                        ranges.get_size());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_PARTITION_BUILD_FROM_GLOBAL_SIZE);
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -148,11 +144,15 @@ void has_ordered_parts(
     result = static_cast<bool>(get_element(result_uint32, 0));
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_PARTITION_IS_ORDERED);
 
+
+
+#include "core/distributed/partition_kernel_instantiations.hpp"
 
 }  // namespace partition
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

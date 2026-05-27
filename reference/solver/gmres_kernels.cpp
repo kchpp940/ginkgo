@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/solver/gmres_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
@@ -41,7 +40,6 @@ void restart(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_GMRES_RESTART_KERNEL);
 
 
 template <typename ValueType>
@@ -69,7 +67,6 @@ void multi_axpy(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_GMRES_MULTI_AXPY_KERNEL);
 
 template <typename ValueType>
 void multi_dot(std::shared_ptr<const ReferenceExecutor> exec,
@@ -91,9 +88,11 @@ void multi_dot(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_GMRES_MULTI_DOT_KERNEL);
+#include "core/solver/gmres_kernel_instantiations.hpp"
 
 }  // namespace gmres
 }  // namespace reference
 }  // namespace kernels
+
+
 }  // namespace gko

@@ -10,7 +10,6 @@
 #include "common/unified/base/kernel_launch_reduction.hpp"
 #include "core/base/array_access.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -37,7 +36,6 @@ void count_unagg(std::shared_ptr<const DefaultExecutor> exec,
     *num_unagg = get_element(d_result, 0);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_COUNT_UNAGG_KERNEL);
 
 
 template <typename IndexType>
@@ -79,7 +77,6 @@ void renumber(std::shared_ptr<const DefaultExecutor> exec,
     *num_agg = get_element(agg_map, num);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_RENUMBER_KERNEL);
 
 
 template <typename IndexType>
@@ -100,7 +97,6 @@ void map_row(std::shared_ptr<const DefaultExecutor> exec,
         num_fine_row, fine_row_ptrs, agg, row_idxs);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MAP_ROW_KERNEL);
 
 
 template <typename IndexType>
@@ -116,7 +112,6 @@ void map_col(std::shared_ptr<const DefaultExecutor> exec, size_type nnz,
         nnz, fine_col_idxs, agg, col_idxs);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MAP_COL_KERNEL);
 
 
 template <typename IndexType>
@@ -140,8 +135,6 @@ void count_unrepeated_nnz(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_PGM_COUNT_UNREPEATED_NNZ_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -203,8 +196,6 @@ void find_strongest_neighbor(
         strongest_neighbor.get_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PGM_FIND_STRONGEST_NEIGHBOR);
 
 template <typename ValueType, typename IndexType>
 void assign_to_exist_agg(std::shared_ptr<const DefaultExecutor> exec,
@@ -291,8 +282,6 @@ void assign_to_exist_agg(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PGM_ASSIGN_TO_EXIST_AGG);
 
 
 template <typename IndexType>
@@ -308,10 +297,15 @@ void gather_index(std::shared_ptr<const DefaultExecutor> exec,
         num_res, orig, gather_map, result);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_GATHER_INDEX);
 
+
+
+#include "core/multigrid/pgm_kernel_instantiations.hpp"
 
 }  // namespace pgm
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

@@ -8,7 +8,6 @@
 
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -34,8 +33,6 @@ void convert_ptrs_to_idxs(std::shared_ptr<const DefaultExecutor> exec,
         num_blocks, ptrs, idxs);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_CONVERT_PTRS_TO_IDXS32);
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_CONVERT_PTRS_TO_IDXS64);
 
 
 template <typename IndexType, typename RowPtrType>
@@ -63,8 +60,6 @@ void convert_idxs_to_ptrs(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_CONVERT_IDXS_TO_PTRS32);
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_CONVERT_IDXS_TO_PTRS64);
 
 
 template <typename RowPtrType>
@@ -80,10 +75,15 @@ void convert_ptrs_to_sizes(std::shared_ptr<const DefaultExecutor> exec,
         num_blocks, ptrs, sizes);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_CONVERT_PTRS_TO_SIZES);
 
+
+
+#include "core/components/format_conversion_kernel_instantiations.hpp"
 
 }  // namespace components
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/diagonal_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <sycl/sycl.hpp>
 
@@ -85,9 +84,9 @@ void apply_to_csr(std::shared_ptr<const DpcppExecutor> exec,
                          inverse);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DIAGONAL_APPLY_TO_CSR_KERNEL);
 
+
+#include "core/matrix/diagonal_kernel_instantiations.hpp"
 
 }  // namespace diagonal
 }  // namespace dpcpp

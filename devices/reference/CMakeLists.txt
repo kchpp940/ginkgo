@@ -1,2 +1,1 @@
-
-ginkgo_create_device_object(reference)
+ginkgo_add_object_library(ginkgo_reference_device dummy.cpp)

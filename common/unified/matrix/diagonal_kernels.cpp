@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/diagonal_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/math.hpp>
 
@@ -37,7 +36,6 @@ void apply_to_dense(std::shared_ptr<const DefaultExecutor> exec,
         b.size, a->get_const_values(), b, c, inverse);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DIAGONAL_APPLY_TO_DENSE_KERNEL);
 
 
 template <typename ValueType>
@@ -54,8 +52,6 @@ void right_apply_to_dense(std::shared_ptr<const DefaultExecutor> exec,
         b.size, a->get_const_values(), b, c);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
-    GKO_DECLARE_DIAGONAL_RIGHT_APPLY_TO_DENSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -75,8 +71,6 @@ void right_apply_to_csr(std::shared_ptr<const DefaultExecutor> exec,
         c->get_const_col_idxs());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DIAGONAL_RIGHT_APPLY_TO_CSR_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -96,8 +90,6 @@ void fill_in_matrix_data(std::shared_ptr<const DefaultExecutor> exec,
         output->get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DIAGONAL_FILL_IN_MATRIX_DATA_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -121,8 +113,6 @@ void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
         result->get_col_idxs(), result->get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DIAGONAL_CONVERT_TO_CSR_KERNEL);
 
 
 template <typename ValueType>
@@ -138,10 +128,15 @@ void conj_transpose(std::shared_ptr<const DefaultExecutor> exec,
         orig->get_size()[0], orig->get_const_values(), trans->get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DIAGONAL_CONJ_TRANSPOSE_KERNEL);
 
+
+
+#include "core/matrix/diagonal_kernel_instantiations.hpp"
 
 }  // namespace diagonal
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

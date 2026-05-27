@@ -5,7 +5,6 @@
 #include "core/distributed/partition_helpers_kernels.hpp"
 
 #include "core/base/iterator_factory.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -32,8 +31,6 @@ void sort_by_range_start(
         [](const auto& a, const auto& b) { return get<0>(a) < get<0>(b); });
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_PARTITION_HELPERS_SORT_BY_RANGE_START);
 
 
 template <typename GlobalIndexType>
@@ -59,8 +56,6 @@ void check_consecutive_ranges(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_PARTITION_HELPERS_CHECK_CONSECUTIVE_RANGES);
 
 
 template <typename GlobalIndexType>
@@ -75,11 +70,15 @@ void compress_ranges(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_PARTITION_HELPERS_COMPRESS_RANGES);
 
+
+
+#include "core/distributed/partition_helpers_kernel_instantiations.hpp"
 
 }  // namespace partition_helpers
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

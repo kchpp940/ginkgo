@@ -8,7 +8,6 @@
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 
-
 namespace gko {
 namespace kernels {
 namespace dpcpp {
@@ -18,7 +17,6 @@ namespace dpcpp {
  * @ingroup set_all_statuses
  */
 namespace set_all_statuses {
-
 
 void set_all_statuses(std::shared_ptr<const DpcppExecutor> exec,
                       uint8 stoppingId, bool setFinalized,
@@ -34,8 +32,9 @@ void set_all_statuses(std::shared_ptr<const DpcppExecutor> exec,
     });
 }
 
-
 }  // namespace set_all_statuses
 }  // namespace dpcpp
+
 }  // namespace kernels
+
 }  // namespace gko

@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/distributed/vector_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 
@@ -23,11 +22,15 @@ void build_local(
     comm_index_type local_part,
     matrix::view::dense<ValueType> local_mtx) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_DISTRIBUTED_VECTOR_BUILD_LOCAL);
 
+
+
+#include "core/distributed/vector_kernel_instantiations.hpp"
 
 }  // namespace distributed_vector
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

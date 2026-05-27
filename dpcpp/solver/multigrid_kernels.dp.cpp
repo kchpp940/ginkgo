@@ -10,7 +10,6 @@
 #include <ginkgo/core/base/types.hpp>
 
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -33,7 +32,6 @@ void kcycle_step_1(std::shared_ptr<const DefaultExecutor> exec,
                    matrix::view::dense<ValueType> d,
                    matrix::view::dense<ValueType> e) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_MULTIGRID_KCYCLE_STEP_1_KERNEL);
 
 
 template <typename ValueType>
@@ -46,7 +44,6 @@ void kcycle_step_2(std::shared_ptr<const DefaultExecutor> exec,
                    matrix::view::dense<const ValueType> d,
                    matrix::view::dense<ValueType> e) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_MULTIGRID_KCYCLE_STEP_2_KERNEL);
 
 
 template <typename ValueType>
@@ -56,11 +53,15 @@ void kcycle_check_stop(std::shared_ptr<const DefaultExecutor> exec,
                        const ValueType rel_tol,
                        bool& is_stop) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE(
-    GKO_DECLARE_MULTIGRID_KCYCLE_CHECK_STOP_KERNEL);
 
+
+
+#include "core/solver/multigrid_kernel_instantiations.hpp"
 
 }  // namespace multigrid
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

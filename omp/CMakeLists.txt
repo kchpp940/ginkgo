@@ -1,13 +1,13 @@
-
+add_library(ginkgo_omp $<TARGET_OBJECTS:ginkgo_omp_device> "")
+# we don't split up the dense kernels into distinct compilations
 list(
     APPEND
     GKO_UNIFIED_COMMON_SOURCES
     ${PROJECT_SOURCE_DIR}/common/unified/matrix/dense_kernels.instantiate.cpp
 )
-
-ginkgo_setup_backend_target(
-    omp
-    SOURCES
+target_sources(
+    ginkgo_omp
+    PRIVATE
         ${GKO_UNIFIED_COMMON_SOURCES}
         base/batch_multi_vector_kernels.cpp
         base/device_matrix_data_kernels.cpp
@@ -60,17 +60,19 @@ ginkgo_setup_backend_target(
         solver/upper_trs_kernels.cpp
         stop/criterion_kernels.cpp
         stop/residual_norm_kernels.cpp
-    PRIVATE_LINK_LIBRARIES
-        "${OpenMP_CXX_LIBRARIES}"
-        $<$<BOOL:${GINKGO_BUILD_CUDA}>:ginkgo_cuda>
-        $<$<BOOL:${GINKGO_BUILD_HIP}>:ginkgo_hip>
-        $<$<BOOL:${GINKGO_BUILD_SYCL}>:ginkgo_dpcpp>
 )
 
-target_include_directories(ginkgo_omp PRIVATE "${OpenMP_CXX_INCLUDE_DIRS}")
-separate_arguments(OpenMP_SEP_FLAGS NATIVE_COMMAND "${OpenMP_CXX_FLAGS}")
-target_compile_options(ginkgo_omp PRIVATE "${OpenMP_SEP_FLAGS}")
+ginkgo_compile_features(ginkgo_omp)
+target_compile_definitions(
+    ginkgo_omp
+    PRIVATE GKO_COMPILING_OMP GKO_DEVICE_NAMESPACE=omp
+)
 
+# TODO FIXME: Currently nvhpc 22.7+ optimizations break the omp jacobi's custom
+# precision implementation (mantissa segmentation)
+#
+# We compile with -O1 to disable the offending optimization. Note that all OMP
+# jacobi kernels will be slow on NVHPC as a result.
 if(CMAKE_CXX_COMPILER_ID MATCHES "PGI|NVHPC")
     set_source_files_properties(
         preconditioner/jacobi_kernels.cpp
@@ -78,7 +80,40 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "PGI|NVHPC")
     )
 endif()
 
-ginkgo_add_backend_headers_check(omp)
+# The dependency to OpenMP's potential pthread dependency needs to be public
+# because well, it's a long story:
+# std::shared_ptr decides whether we need to increment/decrement the reference
+# counters atomically by calling the pthread function __gthread_active_p, i.e.
+# checking whether there are multiple active threads. Linking against OpenMP
+# also links against pthread on Linux. Due to issues with static initialization
+# order for pthread_key_create, it may happen that ginkgo_omp assumes that a
+# piece of code is being executed sequentially, causing race conditions in the
+# reference counters.
+target_link_libraries(ginkgo_omp PUBLIC Threads::Threads)
+target_link_libraries(ginkgo_omp PRIVATE "${OpenMP_CXX_LIBRARIES}")
+target_include_directories(ginkgo_omp PRIVATE "${OpenMP_CXX_INCLUDE_DIRS}")
+# We first separate the arguments, otherwise, the target_compile_options adds it as a string
+# and the compiler is unhappy with the quotation marks.
+separate_arguments(OpenMP_SEP_FLAGS NATIVE_COMMAND "${OpenMP_CXX_FLAGS}")
+target_compile_options(ginkgo_omp PRIVATE "${OpenMP_SEP_FLAGS}")
+
+# Need to link against ginkgo_cuda for the `raw_copy_to(CudaExecutor ...)` method
+target_link_libraries(ginkgo_omp PRIVATE ginkgo_cuda)
+# Need to link against ginkgo_hip for the `raw_copy_to(HipExecutor ...)` method
+target_link_libraries(ginkgo_omp PRIVATE ginkgo_hip)
+# Need to link against ginkgo_dpcpp for the `raw_copy_to(DpcppExecutor ...)` method
+target_link_libraries(ginkgo_omp PRIVATE ginkgo_dpcpp)
+target_link_libraries(ginkgo_omp PUBLIC ginkgo_device)
+
+ginkgo_default_includes(ginkgo_omp)
+ginkgo_install_library(ginkgo_omp)
+
+if(GINKGO_CHECK_CIRCULAR_DEPS)
+    ginkgo_check_headers(
+        ginkgo_omp
+        "GKO_COMPILING_OMP;GKO_DEVICE_NAMESPACE=omp"
+    )
+endif()
 
 if(GINKGO_BUILD_TESTS)
     add_subdirectory(test)

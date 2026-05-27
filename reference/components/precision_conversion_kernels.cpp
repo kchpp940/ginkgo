@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/components/precision_conversion_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <algorithm>
 
@@ -21,10 +20,15 @@ void convert_precision(std::shared_ptr<const DefaultExecutor> exec,
     std::copy_n(in, size, out);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_CONVERSION(GKO_DECLARE_CONVERT_PRECISION_KERNEL);
 
+
+
+#include "core/components/precision_conversion_kernel_instantiations.hpp"
 
 }  // namespace components
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

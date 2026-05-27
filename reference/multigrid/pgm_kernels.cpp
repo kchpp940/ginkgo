@@ -19,7 +19,6 @@
 #include "core/base/iterator_factory.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -54,7 +53,6 @@ void match_edge(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MATCH_EDGE_KERNEL);
 
 
 template <typename IndexType>
@@ -68,7 +66,6 @@ void count_unagg(std::shared_ptr<const ReferenceExecutor> exec,
     *num_unagg = unagg;
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_COUNT_UNAGG_KERNEL);
 
 
 template <typename IndexType>
@@ -92,7 +89,6 @@ void renumber(std::shared_ptr<const ReferenceExecutor> exec,
     *num_agg = agg_map_vals[num];
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_RENUMBER_KERNEL);
 
 
 template <typename IndexType>
@@ -103,7 +99,6 @@ void sort_agg(std::shared_ptr<const DefaultExecutor> exec, IndexType num,
     std::sort(it, it + num);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_SORT_AGG_KERNEL);
 
 
 template <typename IndexType>
@@ -119,7 +114,6 @@ void map_row(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MAP_ROW_KERNEL);
 
 
 template <typename IndexType>
@@ -132,7 +126,6 @@ void map_col(std::shared_ptr<const DefaultExecutor> exec, size_type nnz,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MAP_COL_KERNEL);
 
 
 template <typename IndexType>
@@ -154,8 +147,6 @@ void count_unrepeated_nnz(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_PGM_COUNT_UNREPEATED_NNZ_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -209,8 +200,6 @@ void find_strongest_neighbor(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PGM_FIND_STRONGEST_NEIGHBOR);
 
 
 template <typename ValueType, typename IndexType>
@@ -261,8 +250,6 @@ void assign_to_exist_agg(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PGM_ASSIGN_TO_EXIST_AGG);
 
 
 template <typename ValueType, typename IndexType>
@@ -299,8 +286,6 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
     coarse_val[coarse_idxs] = temp_val;
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_PGM_COMPUTE_COARSE_COO);
 
 
 template <typename IndexType>
@@ -313,10 +298,15 @@ void gather_index(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_GATHER_INDEX);
 
+
+
+#include "core/multigrid/pgm_kernel_instantiations.hpp"
 
 }  // namespace pgm
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

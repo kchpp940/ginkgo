@@ -11,7 +11,6 @@
 #include <ginkgo/core/stop/stopping_status.hpp>
 
 #include "core/solver/cb_gmres_accessor.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -286,8 +285,6 @@ void initialize(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE_BASE(
-    GKO_DECLARE_CB_GMRES_INITIALIZE_KERNEL);
 
 
 template <typename ValueType, typename Accessor3d>
@@ -352,7 +349,6 @@ void restart(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_CB_GMRES_TYPE(GKO_DECLARE_CB_GMRES_RESTART_KERNEL);
 
 
 template <typename ValueType, typename Accessor3d>
@@ -389,7 +385,6 @@ void arnoldi(std::shared_ptr<const ReferenceExecutor> exec,
                                  stop_status.get_const_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_CB_GMRES_TYPE(GKO_DECLARE_CB_GMRES_ARNOLDI_KERNEL);
 
 
 template <typename ValueType, typename ConstAccessor3d>
@@ -407,11 +402,15 @@ void solve_krylov(std::shared_ptr<const ReferenceExecutor> exec,
                  final_iter_nums.get_const_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_CB_GMRES_CONST_TYPE(
-    GKO_DECLARE_CB_GMRES_SOLVE_KRYLOV_KERNEL);
 
+
+
+#include "core/solver/cb_gmres_kernel_instantiations.hpp"
 
 }  // namespace cb_gmres
 }  // namespace reference
+
+
 }  // namespace kernels
+
 }  // namespace gko

@@ -20,7 +20,6 @@
 #include "core/base/allocator.hpp"
 #include "core/base/extended_float.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
-#include "core/base/kernel_instantiation.hpp"
 #include "omp/components/matrix_operations.hpp"
 
 
@@ -133,8 +132,6 @@ void find_blocks(std::shared_ptr<const OmpExecutor> exec,
                                             block_pointers.get_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_JACOBI_FIND_BLOCKS_KERNEL);
 
 
 namespace {
@@ -437,8 +434,6 @@ void generate(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_JACOBI_GENERATE_KERNEL);
 
 
 namespace {
@@ -515,8 +510,6 @@ void apply(std::shared_ptr<const OmpExecutor> exec, size_type num_blocks,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_JACOBI_APPLY_KERNEL);
-
 
 template <typename ValueType, typename IndexType>
 void simple_apply(
@@ -548,8 +541,6 @@ void simple_apply(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_JACOBI_SIMPLE_APPLY_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -585,8 +576,6 @@ void transpose_jacobi(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_JACOBI_TRANSPOSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -622,8 +611,6 @@ void conj_transpose_jacobi(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_JACOBI_CONJ_TRANSPOSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -661,10 +648,10 @@ void convert_to_dense(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_JACOBI_CONVERT_TO_DENSE_KERNEL);
 
 
+
+#include "core/preconditioner/jacobi_kernel_instantiations.hpp"
 }  // namespace jacobi
 }  // namespace omp
 }  // namespace kernels

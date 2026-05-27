@@ -8,7 +8,6 @@
 
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/solver/cb_gmres_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -52,7 +51,6 @@ void initialize(std::shared_ptr<const DefaultExecutor> exec,
         givens_sin, givens_cos, stop_status, krylov_dim, b.size[0]);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_COMMON_GMRES_INITIALIZE_KERNEL);
 
 
 template <typename ValueType>
@@ -125,8 +123,6 @@ void hessenberg_qr(std::shared_ptr<const DefaultExecutor> exec,
         stop_status);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
-    GKO_DECLARE_COMMON_GMRES_HESSENBERG_QR_KERNEL);
 
 
 template <typename ValueType>
@@ -158,11 +154,15 @@ void solve_krylov(std::shared_ptr<const DefaultExecutor> exec,
         y, final_iter_nums, stop_status, residual_norm_collection.size[1]);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_TYPE(
-    GKO_DECLARE_COMMON_GMRES_SOLVE_KRYLOV_KERNEL);
 
+
+
+#include "core/solver/common_gmres_kernel_instantiations.hpp"
 
 }  // namespace common_gmres
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

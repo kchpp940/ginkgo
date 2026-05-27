@@ -10,7 +10,6 @@
 
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -53,8 +52,6 @@ void inv_col_permute(std::shared_ptr<const DefaultExecutor> exec,
         col_permuted->get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_INV_COL_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -87,8 +84,6 @@ void inv_col_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
         col_permuted->get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_INV_COL_SCALE_PERMUTE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -102,7 +97,6 @@ void scale(std::shared_ptr<const DefaultExecutor> exec,
         x->get_num_stored_elements(), alpha.values, x->get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_SCALE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -116,7 +110,6 @@ void inv_scale(std::shared_ptr<const DefaultExecutor> exec,
         x->get_num_stored_elements(), alpha.values, x->get_values());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_INV_SCALE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -150,8 +143,6 @@ void convert_to_sellp(std::shared_ptr<const DefaultExecutor> exec,
         output.slice_size, output.slice_sets, output.col_idxs, output.values);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_CONVERT_TO_SELLP_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -181,8 +172,6 @@ void convert_to_ell(std::shared_ptr<const DefaultExecutor> exec,
         output.values);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_CONVERT_TO_ELL_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -225,8 +214,6 @@ void convert_to_hybrid(std::shared_ptr<const DefaultExecutor> exec,
         result.coo_part.values);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_CONVERT_TO_HYBRID_KERNEL);
 
 
 template <typename IndexType>
@@ -270,8 +257,6 @@ void build_lookup_offsets(std::shared_ptr<const DefaultExecutor> exec,
     components::prefix_sum_nonnegative(exec, storage_offsets, num_rows + 1);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_CSR_BUILD_LOOKUP_OFFSETS_KERNEL);
 
 
 template <typename IndexType>
@@ -308,7 +293,6 @@ void benchmark_lookup(std::shared_ptr<const DefaultExecutor> exec,
         row_desc, sample_size, result);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_CSR_BENCHMARK_LOOKUP_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -328,11 +312,15 @@ void row_wise_absolute_sum(std::shared_ptr<const DefaultExecutor> exec,
         sum.get_data());
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_CSR_ROW_WISE_ABSOLUTE_SUM);
 
+
+
+#include "core/matrix/csr_kernel_instantiations.hpp"
 
 }  // namespace csr
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko

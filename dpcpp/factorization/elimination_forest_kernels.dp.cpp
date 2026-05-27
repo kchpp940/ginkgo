@@ -12,7 +12,6 @@
 #include <ginkgo/core/matrix/csr.hpp>
 
 #include "core/factorization/elimination_forest_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -27,8 +26,6 @@ void compute_skeleton_tree(std::shared_ptr<const DefaultExecutor> exec,
                            size_type size, IndexType* out_row_ptrs,
                            IndexType* out_cols) GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_INDEX_TYPE(
-    GKO_DECLARE_ELIMINATION_FOREST_COMPUTE_SKELETON_TREE);
 
 
 template <typename ValueType, typename IndexType>
@@ -37,11 +34,15 @@ void from_factor(std::shared_ptr<const DefaultExecutor> exec,
                  gko::factorization::elimination_forest<IndexType>& forest)
     GKO_NOT_IMPLEMENTED;
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ELIMINATION_FOREST_FROM_FACTOR);
 
+
+
+#include "core/factorization/elimination_forest_kernel_instantiations.hpp"
 
 }  // namespace elimination_forest
 }  // namespace dpcpp
+
+
 }  // namespace kernels
+
 }  // namespace gko

@@ -13,7 +13,6 @@
 #include <ginkgo/core/matrix/csr.hpp>
 
 #include "core/matrix/csr_builder.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 
 namespace gko {
@@ -220,8 +219,6 @@ void generate_tri_inverse(std::shared_ptr<const DefaultExecutor> exec,
                      trs_solve, true);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_GENERATE_TRI_INVERSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -315,8 +312,6 @@ void generate_general_inverse(std::shared_ptr<const DefaultExecutor> exec,
                      general_solve, false);
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_GENERATE_GENERAL_INVERSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -378,8 +373,6 @@ void generate_excess_system(std::shared_ptr<const DefaultExecutor>,
     e_row_ptrs[e_dim] = excess_nz_ptrs[e_end] - excess_nz_ptrs[e_start];
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_GENERATE_EXCESS_SYSTEM_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -406,8 +399,6 @@ void scale_excess_solution(std::shared_ptr<const DefaultExecutor>,
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_SCALE_EXCESS_SOLUTION_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
@@ -431,11 +422,11 @@ void scatter_excess_solution(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_SCATTER_EXCESS_SOLUTION_KERNEL);
-
+#include "core/preconditioner/isai_kernel_instantiations.hpp"
 
 }  // namespace isai
 }  // namespace reference
 }  // namespace kernels
+
+
 }  // namespace gko

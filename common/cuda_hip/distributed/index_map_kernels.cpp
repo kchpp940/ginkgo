@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/distributed/index_map_kernels.hpp"
-#include "core/base/kernel_instantiation.hpp"
 
 #include <thrust/binary_search.h>
 #include <thrust/copy.h>
@@ -182,8 +181,6 @@ void build_mapping(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_INDEX_MAP_BUILD_MAPPING);
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -293,8 +290,6 @@ void map_to_local(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_INDEX_MAP_MAP_TO_LOCAL);
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -382,11 +377,15 @@ void map_to_global(
     }
 }
 
-GKO_BACKEND_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
-    GKO_DECLARE_INDEX_MAP_MAP_TO_GLOBAL);
 
+
+
+#include "core/distributed/index_map_kernel_instantiations.hpp"
 
 }  // namespace index_map
 }  // namespace GKO_DEVICE_NAMESPACE
+
+
 }  // namespace kernels
+
 }  // namespace gko
