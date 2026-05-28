@@ -23,6 +23,8 @@
 #include "core/base/array_access.hpp"
 #include "core/base/utils.hpp"
 #include "core/config/config_helper.hpp"
+#include "core/config/enum_mappings.hpp"
+#include "core/config/preconditioner_param_schemas.hpp"
 #include "core/config/dispatch.hpp"
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/preconditioner/isai_kernels.hpp"
@@ -94,26 +96,11 @@ Isai<IsaiType, ValueType, IndexType>::parse(
     const config::type_descriptor& td_for_child)
 {
     auto params = preconditioner::Isai<IsaiType, ValueType, IndexType>::build();
-    // isai_type is allowed to select the instantiation.
     config::config_check_decorator config_check(config, {"isai_type"});
-    if (auto& obj = config_check.get("skip_sorting")) {
-        params.with_skip_sorting(config::get_value<bool>(obj));
-    }
-    if (auto& obj = config_check.get("sparsity_power")) {
-        params.with_sparsity_power(config::get_value<int>(obj));
-    }
-    if (auto& obj = config_check.get("excess_limit")) {
-        params.with_excess_limit(config::get_value<size_type>(obj));
-    }
-    if (auto& obj = config_check.get("excess_solver_factory")) {
-        params.with_excess_solver_factory(
-            config::parse_or_get_factory<const LinOpFactory>(obj, context,
-                                                             td_for_child));
-    }
-    if (auto& obj = config_check.get("excess_solver_reduction")) {
-        params.with_excess_solver_reduction(
-            config::get_value<remove_complex<ValueType>>(obj));
-    }
+
+    using namespace gko::config::schema;
+    auto schema = make_isai_schema<IsaiType, ValueType, IndexType>(params);
+    parse_params(schema, config_check, config, context, td_for_child);
 
     return params;
 }

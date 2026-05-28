@@ -1,1 +1,1 @@
-gko_test_core(index_map)
+ginkgo_create_test(index_map)

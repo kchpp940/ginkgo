@@ -19,6 +19,8 @@
 #include "core/base/array_access.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/config/config_helper.hpp"
+#include "core/config/enum_mappings.hpp"
+#include "core/config/factorization_param_schemas.hpp"
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/factorization/par_ic_kernels.hpp"
 #include "core/matrix/csr_kernels.hpp"
@@ -52,18 +54,11 @@ ParIc<ValueType, IndexType>::parse(const config::pnode& config,
 {
     auto params = factorization::ParIc<ValueType, IndexType>::build();
     config::config_check_decorator config_check(config);
-    if (auto& obj = config_check.get("iterations")) {
-        params.with_iterations(config::get_value<size_type>(obj));
-    }
-    if (auto& obj = config_check.get("skip_sorting")) {
-        params.with_skip_sorting(config::get_value<bool>(obj));
-    }
-    if (auto& obj = config_check.get("l_strategy")) {
-        params.with_l_strategy(config::get_strategy<matrix_type>(obj));
-    }
-    if (auto& obj = config_check.get("both_factors")) {
-        params.with_both_factors(config::get_value<bool>(obj));
-    }
+
+    using namespace gko::config::schema;
+    auto schema = make_paric_schema<ValueType, IndexType>(params);
+    parse_params(schema, config_check, config, context, td_for_child);
+
     return params;
 }
 

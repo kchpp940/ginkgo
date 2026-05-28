@@ -1,2 +1,2 @@
-gko_test_hip(lower_trs_kernels RESOURCE_TYPE hipgpu)
-gko_test_hip(upper_trs_kernels RESOURCE_TYPE hipgpu)
+ginkgo_create_test(lower_trs_kernels RESOURCE_TYPE hipgpu)
+ginkgo_create_test(upper_trs_kernels RESOURCE_TYPE hipgpu)

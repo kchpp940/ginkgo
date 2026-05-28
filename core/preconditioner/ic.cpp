@@ -11,6 +11,7 @@
 
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
+#include "core/config/preconditioner_param_schemas.hpp"
 
 
 namespace gko {
@@ -27,16 +28,9 @@ Ic<ValueType, IndexType>::parse(const config::pnode& config,
     auto params = Ic::build();
     config::config_check_decorator config_check(config);
 
-    if (auto& obj = config_check.get("l_solver")) {
-        params.with_l_solver(
-            gko::config::parse_or_get_factory<const LinOpFactory>(
-                obj, context, td_for_child));
-    }
-    if (auto& obj = config_check.get("factorization")) {
-        params.with_factorization(
-            config::parse_or_get_factory<const LinOpFactory>(obj, context,
-                                                             td_for_child));
-    }
+    using namespace gko::config::schema;
+    auto schema = make_precon_ic_schema<ValueType, IndexType>(params);
+    parse_params(schema, config_check, config, context, td_for_child);
 
     return params;
 }

@@ -1,4 +1,4 @@
-gko_test_hip(fbcsr_kernels RESOURCE_TYPE hipgpu)
+ginkgo_create_test(fbcsr_kernels RESOURCE_TYPE hipgpu)
 if(hipfft_FOUND)
-    gko_test_hip(fft_kernels)
+    ginkgo_create_hip_test(fft_kernels)
 endif()

@@ -1,2 +1,2 @@
-gko_test_device(pgm_kernels)
-gko_test_device(fixed_coarsening_kernels)
+ginkgo_create_common_test(pgm_kernels)
+ginkgo_create_common_test(fixed_coarsening_kernels)

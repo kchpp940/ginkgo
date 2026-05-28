@@ -1,1 +1,1 @@
-gko_test_omp(fbcsr_kernels)
+ginkgo_create_omp_test(fbcsr_kernels)

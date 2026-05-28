@@ -167,19 +167,6 @@ void local_to_global(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename IndexType>
-void compute_validity(std::shared_ptr<const DefaultExecutor> exec,
-                      const array<IndexType>& local_indices,
-                      array<bool>& validity_array)
-{
-    const auto local_data = local_indices.get_const_data();
-    auto validity_data = validity_array.get_data();
-#pragma omp parallel for
-    for (size_type elem = 0; elem < local_indices.get_size(); ++elem) {
-        validity_data[elem] = local_data[elem] != invalid_index<IndexType>();
-    }
-}
-
 
 
 #include "core/base/index_set_kernel_instantiations.hpp"

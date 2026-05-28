@@ -1,1 +1,1 @@
-gko_test_hip(assertions_test RESOURCE_TYPE hipgpu)
+ginkgo_create_test(assertions_test RESOURCE_TYPE hipgpu)

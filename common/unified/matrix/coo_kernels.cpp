@@ -74,7 +74,6 @@ void conj_array(std::shared_ptr<const DefaultExecutor> exec,
 
 
 
-#include "core/matrix/coo_kernel_instantiations.hpp"
 
 }  // namespace coo
 }  // namespace GKO_DEVICE_NAMESPACE

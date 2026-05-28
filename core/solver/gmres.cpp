@@ -18,7 +18,9 @@
 #include <ginkgo/core/matrix/identity.hpp>
 
 #include "core/config/config_helper.hpp"
+#include "core/config/enum_mappings.hpp"
 #include "core/config/solver_config.hpp"
+#include "core/config/solver_param_schemas.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/mpi/mpi_op.hpp"
 #include "core/solver/common_gmres_kernels.hpp"
@@ -68,28 +70,13 @@ typename Gmres<ValueType>::parameters_type Gmres<ValueType>::parse(
 {
     auto params = solver::Gmres<ValueType>::build();
     config::config_check_decorator config_check(config);
-    config::common_solver_parse(params, config_check, context, td_for_child);
 
-    if (auto& obj = config_check.get("krylov_dim")) {
-        params.with_krylov_dim(gko::config::get_value<size_type>(obj));
-    }
-    if (auto& obj = config_check.get("flexible")) {
-        params.with_flexible(gko::config::get_value<bool>(obj));
-    }
-    if (auto& obj = config_check.get("ortho_method")) {
-        auto str = obj.get_string();
-        gmres::ortho_method ortho;
-        if (str == "mgs") {
-            ortho = gmres::ortho_method::mgs;
-        } else if (str == "cgs") {
-            ortho = gmres::ortho_method::cgs;
-        } else if (str == "cgs2") {
-            ortho = gmres::ortho_method::cgs2;
-        } else {
-            GKO_INVALID_CONFIG_VALUE("ortho_method", str);
-        }
-        params.with_ortho_method(ortho);
-    }
+    using namespace gko::config::schema;
+    auto common_schema = make_common_solver_schema<ValueType>(params, context,
+                                                              td_for_child);
+    auto gmres_schema = make_gmres_schema<ValueType, int32>(params);
+    auto full_schema = std::tuple_cat(common_schema, gmres_schema);
+    parse_params(full_schema, config_check, config, context, td_for_child);
 
     return params;
 }

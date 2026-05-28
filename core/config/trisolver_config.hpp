@@ -11,6 +11,7 @@
 
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
+#include "core/config/enum_mappings.hpp"
 
 namespace gko {
 namespace config {
@@ -29,15 +30,8 @@ inline void common_trisolver_parse(SolverParam& params,
         params.with_unit_diagonal(gko::config::get_value<bool>(obj));
     }
     if (auto& obj = config_check.get("algorithm")) {
-        using gko::solver::trisolve_algorithm;
-        auto str = obj.get_string();
-        if (str == "sparselib") {
-            params.with_algorithm(trisolve_algorithm::sparselib);
-        } else if (str == "syncfree") {
-            params.with_algorithm(trisolve_algorithm::syncfree);
-        } else {
-            GKO_INVALID_CONFIG_VALUE("algorithm", str);
-        }
+        params.with_algorithm(
+            parse_enum<gko::solver::trisolve_algorithm>("algorithm", obj));
     }
 }
 

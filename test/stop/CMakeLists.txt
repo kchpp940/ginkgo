@@ -1,3 +1,3 @@
-gko_test_device(criterion_kernels)
-gko_test_device(combined_kernels)
-gko_test_device(residual_norm_kernels)
+ginkgo_create_common_test(criterion_kernels)
+ginkgo_create_common_test(combined_kernels)
+ginkgo_create_common_test(residual_norm_kernels)
