@@ -19,15 +19,13 @@
 #include "core/base/utils.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/config/config_helper.hpp"
-#include "core/config/enum_mappings.hpp"
-#include "core/config/factorization_param_schemas.hpp"
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/factorization/par_ilu_kernels.hpp"
 #include "core/factorization/par_ilut_kernels.hpp"
 #include "core/matrix/coo_builder.hpp"
 #include "core/matrix/csr_builder.hpp"
 #include "core/matrix/csr_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 namespace gko {
 namespace factorization {
@@ -165,10 +163,27 @@ ParIlut<ValueType, IndexType>::parse(
 {
     auto params = factorization::ParIlut<ValueType, IndexType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto schema = make_parilut_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
+    if (auto& obj = config_check.get("iterations")) {
+        params.with_iterations(config::get_value<size_type>(obj));
+    }
+    if (auto& obj = config_check.get("skip_sorting")) {
+        params.with_skip_sorting(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("approximate_select")) {
+        params.with_approximate_select(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("deterministic_sample")) {
+        params.with_deterministic_sample(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("fill_in_limit")) {
+        params.with_fill_in_limit(config::get_value<double>(obj));
+    }
+    if (auto& obj = config_check.get("l_strategy")) {
+        params.with_l_strategy(config::get_strategy<matrix_type>(obj));
+    }
+    if (auto& obj = config_check.get("u_strategy")) {
+        params.with_u_strategy(config::get_strategy<matrix_type>(obj));
+    }
 
     return params;
 }

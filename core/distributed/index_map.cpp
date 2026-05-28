@@ -5,7 +5,7 @@
 #include "ginkgo/core/distributed/index_map.hpp"
 
 #include "core/distributed/index_map_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

@@ -82,6 +82,7 @@ target_compile_definitions(
 )
 ginkgo_compile_features(ginkgo_reference)
 ginkgo_default_includes(ginkgo_reference)
+ginkgo_internal_includes(ginkgo_reference)
 ginkgo_install_library(ginkgo_reference)
 
 # TODO FIXME: Currently nvhpc 22.7+ optimizations break the reference jacobi's custom

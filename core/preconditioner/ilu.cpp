@@ -12,7 +12,6 @@
 
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
-#include "core/config/preconditioner_param_schemas.hpp"
 
 namespace gko {
 namespace preconditioner {
@@ -41,11 +40,24 @@ Ilu<ValueType, ReverseApply, IndexType>::parse(
     const config::type_descriptor& td_for_child)
 {
     auto params = Ilu::build();
+    // reverse_apply is used for determining the Ilu type
     config::config_check_decorator config_check(config, {"reverse_apply"});
 
-    using namespace gko::config::schema;
-    auto schema = make_precon_ilu_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
+    if (auto& obj = config_check.get("l_solver")) {
+        params.with_l_solver(
+            gko::config::parse_or_get_factory<const LinOpFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("u_solver")) {
+        params.with_u_solver(
+            gko::config::parse_or_get_factory<const LinOpFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("factorization")) {
+        params.with_factorization(
+            config::parse_or_get_factory<const LinOpFactory>(obj, context,
+                                                             td_for_child));
+    }
 
     return params;
 }

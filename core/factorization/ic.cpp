@@ -16,15 +16,13 @@
 #include "core/base/array_access.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/config/config_helper.hpp"
-#include "core/config/enum_mappings.hpp"
-#include "core/config/factorization_param_schemas.hpp"
 #include "core/factorization/cholesky_kernels.hpp"
 #include "core/factorization/elimination_forest.hpp"
 #include "core/factorization/elimination_forest_kernels.hpp"
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/factorization/ic_kernels.hpp"
 #include "core/matrix/csr_lookup.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {
@@ -56,11 +54,26 @@ Ic<ValueType, IndexType>::parse(const config::pnode& config,
 {
     auto params = factorization::Ic<ValueType, IndexType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto schema = make_ic_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
-
+    if (auto& obj = config_check.get("l_strategy")) {
+        params.with_l_strategy(config::get_strategy<matrix_type>(obj));
+    }
+    if (auto& obj = config_check.get("skip_sorting")) {
+        params.with_skip_sorting(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("both_factors")) {
+        params.with_both_factors(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("algorithm")) {
+        using gko::factorization::incomplete_algorithm;
+        auto str = obj.get_string();
+        if (str == "sparselib") {
+            params.with_algorithm(incomplete_algorithm::sparselib);
+        } else if (str == "syncfree") {
+            params.with_algorithm(incomplete_algorithm::syncfree);
+        } else {
+            GKO_INVALID_CONFIG_VALUE("algorithm", str);
+        }
+    }
     return params;
 }
 

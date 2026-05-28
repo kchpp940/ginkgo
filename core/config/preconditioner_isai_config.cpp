@@ -9,7 +9,6 @@
 
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
-#include "core/config/enum_mappings.hpp"
 #include "core/config/parse_macro.hpp"
 #include "core/config/type_descriptor_helper.hpp"
 
@@ -42,9 +41,8 @@ deferred_factory_parameter<gko::LinOpFactory> parse<LinOpFactoryType::Isai>(
 {
     auto updated = update_type(config, td);
     if (auto& obj = config.get("isai_type")) {
-        auto isai_val = parse_enum<preconditioner::isai_type>("isai_type", obj);
-        switch (isai_val) {
-        case preconditioner::isai_type::lower:
+        auto str = obj.get_string();
+        if (str == "lower") {
             return dispatch<
                 gko::LinOpFactory,
                 IsaiHelper<preconditioner::isai_type::lower>::Configurator>(
@@ -53,7 +51,7 @@ deferred_factory_parameter<gko::LinOpFactory> parse<LinOpFactoryType::Isai>(
                                    value_type_list()),
                 make_type_selector(updated.get_index_typestr(),
                                    index_type_list()));
-        case preconditioner::isai_type::upper:
+        } else if (str == "upper") {
             return dispatch<
                 gko::LinOpFactory,
                 IsaiHelper<preconditioner::isai_type::upper>::Configurator>(
@@ -62,7 +60,7 @@ deferred_factory_parameter<gko::LinOpFactory> parse<LinOpFactoryType::Isai>(
                                    value_type_list()),
                 make_type_selector(updated.get_index_typestr(),
                                    index_type_list()));
-        case preconditioner::isai_type::general:
+        } else if (str == "general") {
             return dispatch<
                 gko::LinOpFactory,
                 IsaiHelper<preconditioner::isai_type::general>::Configurator>(
@@ -71,7 +69,7 @@ deferred_factory_parameter<gko::LinOpFactory> parse<LinOpFactoryType::Isai>(
                                    value_type_list()),
                 make_type_selector(updated.get_index_typestr(),
                                    index_type_list()));
-        case preconditioner::isai_type::spd:
+        } else if (str == "spd") {
             return dispatch<
                 gko::LinOpFactory,
                 IsaiHelper<preconditioner::isai_type::spd>::Configurator>(
@@ -80,6 +78,8 @@ deferred_factory_parameter<gko::LinOpFactory> parse<LinOpFactoryType::Isai>(
                                    value_type_list()),
                 make_type_selector(updated.get_index_typestr(),
                                    index_type_list()));
+        } else {
+            GKO_INVALID_CONFIG_VALUE("isai_type", str);
         }
     } else {
         GKO_MISSING_CONFIG_ENTRY("isai_type");

@@ -6,6 +6,13 @@
 #define GKO_OMP_COMPONENTS_MATRIX_OPERATIONS_HPP_
 
 
+#if !defined(GKO_INTERNAL)
+#error \
+    "This header is internal to the Ginkgo OMP backend and must not be included " \
+    "by external code or other backend modules."
+#endif
+
+
 #include <omp.h>
 
 #include <ginkgo/core/base/math.hpp>

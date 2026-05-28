@@ -19,12 +19,10 @@
 
 #include "core/base/extended_float.hpp"
 #include "core/config/config_helper.hpp"
-#include "core/config/enum_mappings.hpp"
 #include "core/config/solver_config.hpp"
-#include "core/config/solver_param_schemas.hpp"
 #include "core/solver/cb_gmres_accessor.hpp"
 #include "core/solver/cb_gmres_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {
@@ -168,13 +166,30 @@ typename CbGmres<ValueType>::parameters_type CbGmres<ValueType>::parse(
 {
     auto params = solver::CbGmres<ValueType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto common_schema = make_common_solver_schema<ValueType>(params, context,
-                                                              td_for_child);
-    auto cb_gmres_schema = make_cb_gmres_schema<ValueType, int32>(params);
-    auto full_schema = std::tuple_cat(common_schema, cb_gmres_schema);
-    parse_params(full_schema, config_check, config, context, td_for_child);
+    config::common_solver_parse(params, config_check, context, td_for_child);
+    if (auto& obj = config_check.get("krylov_dim")) {
+        params.with_krylov_dim(gko::config::get_value<size_type>(obj));
+    }
+    if (auto& obj = config_check.get("storage_precision")) {
+        auto get_storage_precision = [](std::string str) {
+            using gko::solver::cb_gmres::storage_precision;
+            if (str == "keep") {
+                return storage_precision::keep;
+            } else if (str == "reduce1") {
+                return storage_precision::reduce1;
+            } else if (str == "reduce2") {
+                return storage_precision::reduce2;
+            } else if (str == "integer") {
+                return storage_precision::integer;
+            } else if (str == "ireduce1") {
+                return storage_precision::ireduce1;
+            } else if (str == "ireduce2") {
+                return storage_precision::ireduce2;
+            }
+            GKO_INVALID_CONFIG_VALUE("storage_precision", str);
+        };
+        params.with_storage_precision(get_storage_precision(obj.get_string()));
+    }
 
     return params;
 }

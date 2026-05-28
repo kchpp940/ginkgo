@@ -5,6 +5,11 @@
 #ifndef GKO_REFERENCE_LOG_BATCH_LOGGER_HPP_
 #define GKO_REFERENCE_LOG_BATCH_LOGGER_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error "This header is internal to Ginkgo and must not be included by external code or other backend modules."
+#endif
+
+
 
 #include <ginkgo/core/base/types.hpp>
 

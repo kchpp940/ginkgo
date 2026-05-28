@@ -11,13 +11,12 @@
 #include <ginkgo/core/solver/solver_base.hpp>
 
 #include "core/config/config_helper.hpp"
-#include "core/config/solver_param_schemas.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/solver/ir_kernels.hpp"
 #include "core/solver/solver_base.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 #include "core/solver/update_residual.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {
@@ -40,11 +39,26 @@ typename Ir<ValueType>::parameters_type Ir<ValueType>::parse(
 {
     auto params = solver::Ir<ValueType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto ir_schema = make_ir_schema<ValueType, int32>(params, context,
-                                                       td_for_child);
-    parse_params(ir_schema, config_check, config, context, td_for_child);
+    if (auto& obj = config_check.get("criteria")) {
+        params.with_criteria(
+            config::parse_or_get_factory_vector<const stop::CriterionFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("solver")) {
+        params.with_solver(config::parse_or_get_factory<const LinOpFactory>(
+            obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("generated_solver")) {
+        params.with_generated_solver(
+            config::get_stored_obj<const LinOp>(obj, context));
+    }
+    if (auto& obj = config_check.get("relaxation_factor")) {
+        params.with_relaxation_factor(config::get_value<ValueType>(obj));
+    }
+    if (auto& obj = config_check.get("default_initial_guess")) {
+        params.with_default_initial_guess(
+            config::get_value<solver::initial_guess_mode>(obj));
+    }
 
     return params;
 }

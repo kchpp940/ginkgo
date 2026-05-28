@@ -5,6 +5,13 @@
 #ifndef GKO_CORE_FACTORIZATION_FACTORIZATION_KERNELS_HPP_
 #define GKO_CORE_FACTORIZATION_FACTORIZATION_KERNELS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains kernel declarations used exclusively by backend compilation units."
+#endif
+
+
 
 #include <memory>
 
@@ -12,7 +19,7 @@
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 #include "core/matrix/csr_lookup.hpp"
 
 

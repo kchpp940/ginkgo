@@ -163,6 +163,7 @@ endif()
 target_link_libraries(ginkgo_cuda PUBLIC ginkgo_device ${CMAKE_DL_LIBS})
 
 ginkgo_default_includes(ginkgo_cuda)
+ginkgo_internal_includes(ginkgo_cuda)
 ginkgo_install_library(ginkgo_cuda)
 
 if(GINKGO_CHECK_CIRCULAR_DEPS)

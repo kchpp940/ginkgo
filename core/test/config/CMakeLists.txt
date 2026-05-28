@@ -1,6 +1,4 @@
 ginkgo_create_test(config)
-ginkgo_create_test(config_schema)
-ginkgo_create_test(enum_parser)
 ginkgo_create_test(factorization)
 ginkgo_create_test(multigrid)
 ginkgo_create_test(preconditioner)

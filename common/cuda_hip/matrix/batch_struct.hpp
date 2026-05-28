@@ -5,6 +5,13 @@
 #ifndef GKO_COMMON_CUDA_HIP_MATRIX_BATCH_STRUCT_HPP_
 #define GKO_COMMON_CUDA_HIP_MATRIX_BATCH_STRUCT_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains shared implementation details for backend kernels."
+#endif
+
+
 
 #include <ginkgo/core/matrix/batch_csr.hpp>
 #include <ginkgo/core/matrix/batch_dense.hpp>

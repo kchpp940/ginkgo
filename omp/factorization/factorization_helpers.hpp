@@ -2,6 +2,17 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#ifndef GKO_OMP_FACTORIZATION_FACTORIZATION_HELPERS_HPP_
+#define GKO_OMP_FACTORIZATION_FACTORIZATION_HELPERS_HPP_
+
+
+#if !defined(GKO_INTERNAL)
+#error \
+    "This header is internal to the Ginkgo OMP backend and must not be included " \
+    "by external code or other backend modules."
+#endif
+
+
 #include <ginkgo/core/matrix/csr.hpp>
 
 #include "core/factorization/factorization_helpers.hpp"
@@ -112,3 +123,6 @@ void initialize_l(const matrix::Csr<ValueType, IndexType>* system_matrix,
 }  // namespace omp
 }  // namespace kernels
 }  // namespace gko
+
+
+#endif  // GKO_OMP_FACTORIZATION_FACTORIZATION_HELPERS_HPP_

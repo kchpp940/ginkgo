@@ -11,7 +11,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/components/fill_array_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

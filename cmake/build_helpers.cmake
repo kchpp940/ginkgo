@@ -1,13 +1,15 @@
 set(GINKGO_LIBRARY_PATH "${PROJECT_BINARY_DIR}/lib")
 
 function(ginkgo_default_includes name)
-    # set include path depending on used interface
+    # Public includes: only the installed header directories.
+    # Downstream consumers should never see the source root —
+    # internal headers live under core/, omp/, cuda/, etc. and
+    # are only accessible via ginkgo_internal_includes().
     target_include_directories(
         "${name}"
         PUBLIC
             $<BUILD_INTERFACE:${Ginkgo_BINARY_DIR}/include>
             $<BUILD_INTERFACE:${Ginkgo_SOURCE_DIR}/include>
-            $<BUILD_INTERFACE:${Ginkgo_SOURCE_DIR}>
             $<INSTALL_INTERFACE:include>
     )
     if(GINKGO_HAVE_HWLOC)
@@ -16,6 +18,22 @@ function(ginkgo_default_includes name)
             PUBLIC $<BUILD_INTERFACE:${HWLOC_INCLUDE_DIRS}>
         )
     endif()
+endfunction()
+
+function(ginkgo_internal_includes name)
+    # Private includes: the full source tree is visible only
+    # to Ginkgo's own compilation units, not to downstream
+    # consumers.  This prevents accidental inclusion of internal
+    # headers (core/*, omp/*, cuda/*, …) from outside Ginkgo.
+    target_include_directories(
+        "${name}"
+        PRIVATE
+            $<BUILD_INTERFACE:${Ginkgo_SOURCE_DIR}>
+    )
+    # Mark the target as an internal build so that headers
+    # guarded with `#if !defined(GKO_INTERNAL)` can verify
+    # they are only included by Ginkgo itself.
+    target_compile_definitions("${name}" PRIVATE GKO_INTERNAL)
 endfunction()
 
 function(ginkgo_compile_features name)
@@ -119,7 +137,9 @@ function(ginkgo_check_headers target defines)
             PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
         )
         if(defines)
-            target_compile_definitions(${target}_headers PRIVATE ${defines})
+            target_compile_definitions(${target}_headers PRIVATE ${defines} GKO_INTERNAL)
+        else()
+            target_compile_definitions(${target}_headers PRIVATE GKO_INTERNAL)
         endif()
     endif()
 

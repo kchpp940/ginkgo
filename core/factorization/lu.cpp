@@ -12,13 +12,11 @@
 
 #include "core/components/fill_array_kernels.hpp"
 #include "core/config/config_helper.hpp"
-#include "core/config/enum_mappings.hpp"
-#include "core/config/factorization_param_schemas.hpp"
 #include "core/factorization/elimination_forest.hpp"
 #include "core/factorization/lu_kernels.hpp"
 #include "core/factorization/symbolic.hpp"
 #include "core/matrix/csr_lookup.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {
@@ -49,10 +47,25 @@ Lu<ValueType, IndexType>::parse(const config::pnode& config,
     auto params =
         experimental::factorization::Lu<ValueType, IndexType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto schema = make_lu_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
+    if (auto& obj = config_check.get("symbolic_factorization")) {
+        params.with_symbolic_factorization(
+            config::get_stored_obj<const sparsity_pattern_type>(obj, context));
+    }
+    if (auto& obj = config_check.get("symbolic_algorithm")) {
+        auto str = obj.get_string();
+        if (str == "general") {
+            params.with_symbolic_algorithm(symbolic_type::general);
+        } else if (str == "near_symmetric") {
+            params.with_symbolic_algorithm(symbolic_type::near_symmetric);
+        } else if (str == "symmetric") {
+            params.with_symbolic_algorithm(symbolic_type::symmetric);
+        } else {
+            GKO_INVALID_CONFIG_VALUE("symbolic_type", str);
+        }
+    }
+    if (auto& obj = config_check.get("skip_sorting")) {
+        params.with_skip_sorting(config::get_value<bool>(obj));
+    }
 
     return params;
 }

@@ -30,13 +30,11 @@
 #include "core/base/dispatch_helper.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/config/config_helper.hpp"
-#include "core/config/enum_mappings.hpp"
-#include "core/config/multigrid_param_schemas.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/solver/ir_kernels.hpp"
 #include "core/solver/multigrid_kernels.hpp"
 #include "core/solver/solver_base.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {
@@ -616,11 +614,88 @@ typename Multigrid::parameters_type Multigrid::parse(
 {
     auto params = Multigrid::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto mg_schema = make_multigrid_schema_non_template(
-        params, context, td_for_child);
-    parse_params(mg_schema, config_check, config, context, td_for_child);
+    if (auto& obj = config_check.get("criteria")) {
+        params.with_criteria(
+            config::parse_or_get_factory_vector<const stop::CriterionFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("mg_level")) {
+        params.with_mg_level(
+            config::parse_or_get_factory_vector<const gko::LinOpFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("pre_smoother")) {
+        params.with_pre_smoother(
+            config::parse_or_get_factory_vector<const LinOpFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("post_smoother")) {
+        params.with_post_smoother(
+            config::parse_or_get_factory_vector<const LinOpFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("mid_smoother")) {
+        params.with_mid_smoother(
+            config::parse_or_get_factory_vector<const LinOpFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("post_uses_pre")) {
+        params.with_post_uses_pre(gko::config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("mid_case")) {
+        auto str = obj.get_string();
+        if (str == "both") {
+            params.with_mid_case(multigrid::mid_smooth_type::both);
+        } else if (str == "post_smoother") {
+            params.with_mid_case(multigrid::mid_smooth_type::post_smoother);
+        } else if (str == "pre_smoother") {
+            params.with_mid_case(multigrid::mid_smooth_type::pre_smoother);
+        } else if (str == "standalone") {
+            params.with_mid_case(multigrid::mid_smooth_type::standalone);
+        } else {
+            GKO_INVALID_CONFIG_VALUE("mid_smooth_type", str);
+        }
+    }
+    if (auto& obj = config_check.get("max_levels")) {
+        params.with_max_levels(gko::config::get_value<size_type>(obj));
+    }
+    if (auto& obj = config_check.get("min_coarse_rows")) {
+        params.with_min_coarse_rows(gko::config::get_value<size_type>(obj));
+    }
+    if (auto& obj = config_check.get("coarsest_solver")) {
+        params.with_coarsest_solver(
+            config::parse_or_get_factory_vector<const LinOpFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("cycle")) {
+        auto str = obj.get_string();
+        if (str == "v") {
+            params.with_cycle(multigrid::cycle::v);
+        } else if (str == "w") {
+            params.with_cycle(multigrid::cycle::w);
+        } else if (str == "f") {
+            params.with_cycle(multigrid::cycle::f);
+        } else {
+            GKO_INVALID_CONFIG_VALUE("cycle", str);
+        }
+    }
+    if (auto& obj = config_check.get("kcycle_base")) {
+        params.with_kcycle_base(gko::config::get_value<size_type>(obj));
+    }
+    if (auto& obj = config_check.get("kcycle_rel_tol")) {
+        params.with_kcycle_rel_tol(gko::config::get_value<double>(obj));
+    }
+    if (auto& obj = config_check.get("smoother_relax")) {
+        params.with_smoother_relax(
+            config::get_value<std::complex<double>>(obj));
+    }
+    if (auto& obj = config_check.get("smoother_iters")) {
+        params.with_smoother_iters(config::get_value<size_type>(obj));
+    }
+    if (auto& obj = config_check.get("default_initial_guess")) {
+        params.with_default_initial_guess(
+            config::get_value<solver::initial_guess_mode>(obj));
+    }
 
     return params;
 }

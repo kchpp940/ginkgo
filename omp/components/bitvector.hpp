@@ -2,6 +2,17 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#ifndef GKO_OMP_COMPONENTS_BITVECTOR_HPP_
+#define GKO_OMP_COMPONENTS_BITVECTOR_HPP_
+
+
+#if !defined(GKO_INTERNAL)
+#error \
+    "This header is internal to the Ginkgo OMP backend and must not be included " \
+    "by external code or other backend modules."
+#endif
+
+
 #include <omp.h>
 
 #include <ginkgo/core/base/intrinsics.hpp>
@@ -123,3 +134,6 @@ from_sorted_indices(
 }  // namespace omp
 }  // namespace kernels
 }  // namespace gko
+
+
+#endif  // GKO_OMP_COMPONENTS_BITVECTOR_HPP_

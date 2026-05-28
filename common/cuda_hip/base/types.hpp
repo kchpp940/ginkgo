@@ -5,6 +5,13 @@
 #ifndef GKO_COMMON_CUDA_HIP_BASE_TYPES_HPP_
 #define GKO_COMMON_CUDA_HIP_BASE_TYPES_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains shared implementation details for backend kernels."
+#endif
+
+
 #include "common/cuda_hip/base/bf16_alias.hpp"
 #include "common/cuda_hip/base/math.hpp"
 #if defined(GKO_COMPILING_CUDA)

@@ -15,11 +15,10 @@
 
 #include "core/config/config_helper.hpp"
 #include "core/config/solver_config.hpp"
-#include "core/config/solver_param_schemas.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/solver/idr_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 namespace gko {
 namespace solver {
@@ -45,13 +44,19 @@ typename Idr<ValueType>::parameters_type Idr<ValueType>::parse(
 {
     auto params = solver::Idr<ValueType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto common_schema = make_common_solver_schema<ValueType>(params, context,
-                                                              td_for_child);
-    auto idr_schema = make_idr_schema<ValueType, int32>(params);
-    auto full_schema = std::tuple_cat(common_schema, idr_schema);
-    parse_params(full_schema, config_check, config, context, td_for_child);
+    config::common_solver_parse(params, config_check, context, td_for_child);
+    if (auto& obj = config_check.get("subspace_dim")) {
+        params.with_subspace_dim(config::get_value<size_type>(obj));
+    }
+    if (auto& obj = config_check.get("kappa")) {
+        params.with_kappa(config::get_value<remove_complex<ValueType>>(obj));
+    }
+    if (auto& obj = config_check.get("deterministic")) {
+        params.with_deterministic(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("complex_subspace")) {
+        params.with_complex_subspace(config::get_value<bool>(obj));
+    }
 
     return params;
 }

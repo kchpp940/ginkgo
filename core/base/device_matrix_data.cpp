@@ -9,7 +9,7 @@
 #include <ginkgo/core/base/temporary_clone.hpp>
 
 #include "core/base/device_matrix_data_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

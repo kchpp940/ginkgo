@@ -5,6 +5,13 @@
 #ifndef GKO_COMMON_CUDA_HIP_COMPONENTS_SORTING_HPP_
 #define GKO_COMMON_CUDA_HIP_COMPONENTS_SORTING_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains shared implementation details for backend kernels."
+#endif
+
+
 
 #include "common/cuda_hip/base/config.hpp"
 #include "common/cuda_hip/components/cooperative_groups.hpp"

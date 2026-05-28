@@ -6,6 +6,13 @@
 #define GKO_CORE_BASE_MIXED_PRECISION_TYPES_HPP_
 
 
+#if !defined(GKO_INTERNAL)
+#error \
+    "This header is internal to Ginkgo and must not be included by external code. " \
+    "It provides mixed-precision type lists used exclusively by backend kernel instantiation."
+#endif
+
+
 #include <ginkgo/config.hpp>
 #include <ginkgo/core/base/bfloat16.hpp>
 #include <ginkgo/core/base/half.hpp>

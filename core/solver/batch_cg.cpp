@@ -16,7 +16,7 @@
 #include "core/base/batch_multi_vector_kernels.hpp"
 #include "core/base/dispatch_helper.hpp"
 #include "core/solver/batch_cg_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 namespace gko {
 namespace batch {

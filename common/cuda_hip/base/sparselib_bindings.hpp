@@ -5,6 +5,13 @@
 #ifndef GKO_COMMON_CUDA_HIP_BASE_SPARSELIB_BINDINGS_HPP_
 #define GKO_COMMON_CUDA_HIP_BASE_SPARSELIB_BINDINGS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains shared implementation details for backend kernels."
+#endif
+
+
 
 #if defined(GKO_COMPILING_CUDA)
 #include "cuda/base/cusparse_bindings.hpp"

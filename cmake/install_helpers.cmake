@@ -101,6 +101,26 @@ function(ginkgo_install)
         PATTERN "*.hpp"
     )
 
+    # Validate that no internal headers leaked into the install tree.
+    # This runs after install and fails the install if internal headers
+    # (core/, omp/, cuda/, hip/, dpcpp/, common/ paths or GKO_INTERNAL
+    # guarded files) are found under the installed include directory.
+    install(
+        CODE "
+execute_process(
+    COMMAND bash \"${Ginkgo_SOURCE_DIR}/dev_tools/scripts/validate_install_boundary.sh\"
+        \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}\"
+    RESULT_VARIABLE _boundary_result
+)
+if(NOT _boundary_result EQUAL 0)
+    message(FATAL_ERROR
+        \"Install boundary validation FAILED: internal headers found in the \"
+        \"install tree. See output above for details.\")
+endif()
+"
+        COMPONENT Ginkgo_Development
+    )
+
     if(GINKGO_HAVE_HWLOC AND NOT HWLOC_FOUND)
         get_filename_component(HWLOC_LIB_PATH ${HWLOC_LIBRARIES} DIRECTORY)
         file(GLOB HWLOC_LIBS "${HWLOC_LIB_PATH}/libhwloc*")

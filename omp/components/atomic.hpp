@@ -6,6 +6,13 @@
 #define GKO_OMP_COMPONENTS_ATOMIC_HPP_
 
 
+#if !defined(GKO_INTERNAL)
+#error \
+    "This header is internal to the Ginkgo OMP backend and must not be included " \
+    "by external code or other backend modules."
+#endif
+
+
 #include <type_traits>
 
 #include <ginkgo/core/base/math.hpp>

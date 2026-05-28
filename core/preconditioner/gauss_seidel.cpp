@@ -7,7 +7,6 @@
 #include <ginkgo/core/preconditioner/sor.hpp>
 
 #include "core/config/config_helper.hpp"
-#include "core/config/preconditioner_param_schemas.hpp"
 
 
 namespace gko {
@@ -22,10 +21,21 @@ GaussSeidel<ValueType, IndexType>::parse(
 {
     auto params = GaussSeidel::build();
     config::config_check_decorator config_check(config);
+    if (auto& obj = config_check.get("skip_sorting")) {
+        params.with_skip_sorting(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("symmetric")) {
+        params.with_symmetric(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("l_solver")) {
+        params.with_l_solver(config::parse_or_get_factory<const LinOpFactory>(
+            obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("u_solver")) {
+        params.with_u_solver(config::parse_or_get_factory<const LinOpFactory>(
+            obj, context, td_for_child));
+    }
 
-    using namespace gko::config::schema;
-    auto schema = make_gauss_seidel_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
 
     return params;
 }

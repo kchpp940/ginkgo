@@ -5,6 +5,13 @@
 #ifndef GKO_CORE_DISTRIBUTED_VECTOR_KERNELS_HPP_
 #define GKO_CORE_DISTRIBUTED_VECTOR_KERNELS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains kernel declarations used exclusively by backend compilation units."
+#endif
+
+
 
 // can't include ginkgo/core/distributed/vector.hpp since that requires linking
 // against MPI
@@ -13,7 +20,7 @@
 #include <ginkgo/core/distributed/partition.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

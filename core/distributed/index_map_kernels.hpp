@@ -5,13 +5,20 @@
 #ifndef GKO_CORE_DISTRIBUTED_INDEX_MAP_KERNELS_HPP_
 #define GKO_CORE_DISTRIBUTED_INDEX_MAP_KERNELS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains kernel declarations used exclusively by backend compilation units."
+#endif
+
+
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/segmented_array.hpp>
 #include <ginkgo/core/distributed/index_map.hpp>
 #include <ginkgo/core/distributed/partition.hpp>
 
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 #include "core/base/segmented_array.hpp"
 #include "core/distributed/device_partition.hpp"
 

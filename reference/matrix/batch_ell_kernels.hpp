@@ -5,6 +5,11 @@
 #ifndef GKO_REFERENCE_MATRIX_BATCH_ELL_KERNELS_HPP_
 #define GKO_REFERENCE_MATRIX_BATCH_ELL_KERNELS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error "This header is internal to Ginkgo and must not be included by external code or other backend modules."
+#endif
+
+
 
 #include <algorithm>
 

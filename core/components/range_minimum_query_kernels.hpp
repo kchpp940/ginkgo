@@ -5,6 +5,13 @@
 #ifndef GKO_CORE_COMPONENTS_RANGE_MINIMUM_QUERY_KERNELS_HPP_
 #define GKO_CORE_COMPONENTS_RANGE_MINIMUM_QUERY_KERNELS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains kernel declarations used exclusively by backend compilation units."
+#endif
+
+
 
 #include "core/components/range_minimum_query.hpp"
 
@@ -14,7 +21,7 @@
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/base/types.hpp>
 
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 #include "core/components/bit_packed_storage.hpp"
 
 

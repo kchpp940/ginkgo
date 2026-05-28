@@ -5,6 +5,13 @@
 #ifndef GKO_DPCPP_BASE_CONFIG_HPP_
 #define GKO_DPCPP_BASE_CONFIG_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to the Ginkgo DPCPP backend and must not be included "
+    "by external code or other backend modules."
+#endif
+
+
 
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/base/types.hpp>

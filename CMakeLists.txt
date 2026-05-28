@@ -227,7 +227,7 @@ endif()
 if(GINKGO_BUILD_HIP)
     include(cmake/hip.cmake)
     if(GINKGO_HIP_PLATFORM_AMD AND GINKGO_HIP_VERSION VERSION_GREATER_EQUAL 7.1)
-        # track this issue by https://github.com/ROCm/rocm-libraries/issues/6309 
+        # track this issue by https://github.com/ROCm/rocm-libraries/issues/6309
         # HIP VERSION does not use the exact version number as ROCm. Need to wait for ROCm 7.1.1 to set proper range for ROCm 7.1.0
         message(
             STATUS
@@ -673,6 +673,26 @@ set(TOOLSET "")
 if(NOT "${CMAKE_GENERATOR_TOOLSET}" STREQUAL "")
     set(TOOLSET "-T${CMAKE_GENERATOR_TOOLSET}")
 endif()
+add_custom_target(
+    validate_install_boundary
+    COMMAND
+        bash ${Ginkgo_SOURCE_DIR}/dev_tools/scripts/validate_install_boundary.sh
+        ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
+    WORKING_DIRECTORY ${Ginkgo_SOURCE_DIR}
+    COMMENT "Validating that no internal headers leaked into the install tree. "
+    "This requires running `(sudo) make install` first."
+)
+
+add_custom_target(
+    validate_source_boundary
+    COMMAND
+        bash ${Ginkgo_SOURCE_DIR}/dev_tools/scripts/validate_source_boundary.sh
+        ${Ginkgo_SOURCE_DIR}
+    WORKING_DIRECTORY ${Ginkgo_SOURCE_DIR}
+    COMMENT "Validating that public headers do not include internal headers "
+    "and internal headers have proper GKO_INTERNAL guards."
+)
+
 add_custom_target(
     test_install
     COMMAND

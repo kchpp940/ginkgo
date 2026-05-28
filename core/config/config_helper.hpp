@@ -18,7 +18,6 @@
 #include <ginkgo/core/solver/solver_base.hpp>
 #include <ginkgo/core/stop/criterion.hpp>
 
-#include "core/config/enum_mappings.hpp"
 #include "core/config/registry_accessor.hpp"
 
 
@@ -271,8 +270,15 @@ inline std::enable_if_t<
     solver::initial_guess_mode>
 get_value(const pnode& config)
 {
-    return parse_enum<solver::initial_guess_mode>("default_initial_guess",
-                                                  config);
+    auto val = config.get_string();
+    if (val == "zero") {
+        return solver::initial_guess_mode::zero;
+    } else if (val == "rhs") {
+        return solver::initial_guess_mode::rhs;
+    } else if (val == "provided") {
+        return solver::initial_guess_mode::provided;
+    }
+    GKO_INVALID_CONFIG_VALUE("default_initial_guess", val);
 }
 
 
@@ -296,6 +302,7 @@ inline std::shared_ptr<typename Csr::strategy_type> get_strategy(
 {
     auto str = config.get_string();
     std::shared_ptr<typename Csr::strategy_type> strategy_ptr;
+    // automatical and load_balance requires the executor
     if (str == "sparselib" || str == "cusparse") {
         strategy_ptr = std::make_shared<typename Csr::sparselib>();
     } else if (str == "merge_path") {
@@ -303,10 +310,7 @@ inline std::shared_ptr<typename Csr::strategy_type> get_strategy(
     } else if (str == "classical") {
         strategy_ptr = std::make_shared<typename Csr::classical>();
     } else {
-        GKO_INVALID_STATE(
-            "The value >" + str +
-            "< is invalid for the entry >strategy<. Valid values are: "
-            "[ sparselib, cusparse, merge_path, classical ]");
+        GKO_INVALID_CONFIG_VALUE("strategy", str);
     }
     return strategy_ptr;
 }

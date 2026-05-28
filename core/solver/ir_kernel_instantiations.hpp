@@ -5,8 +5,15 @@
 #ifndef GKO_CORE_SOLVER_IR_KERNEL_INSTANTIATIONS_HPP_
 #define GKO_CORE_SOLVER_IR_KERNEL_INSTANTIATIONS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains kernel instantiations used exclusively by backend compilation units."
+#endif
 
-#include "core/base/kernel_registry.hpp"
+
+
+#include "core/base/kernel_framework.hpp"
 
 
 /**

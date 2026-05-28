@@ -21,11 +21,10 @@
 #include "core/base/utils.hpp"
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
-#include "core/config/preconditioner_param_schemas.hpp"
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {
@@ -63,15 +62,33 @@ Jacobi<ValueType, IndexType>::parse(const config::pnode& config,
 {
     auto params = preconditioner::Jacobi<ValueType, IndexType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto schema = make_jacobi_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
-
+    if (auto& obj = config_check.get("max_block_size")) {
+        params.with_max_block_size(config::get_value<uint32>(obj));
+    }
+    if (auto& obj = config_check.get("max_block_stride")) {
+        params.with_max_block_stride(config::get_value<uint32>(obj));
+    }
+    if (auto& obj = config_check.get("skip_sorting")) {
+        params.with_skip_sorting(config::get_value<bool>(obj));
+    }
+    // No array support
     if (config.get("block_pointers")) {
         GKO_INVALID_STATE(
             "preconditioner::Jacobi does not support block_pointers in file "
             "config.");
+    }
+    // storage_optimization_type is not public. It uses precision_reduction
+    // as input. It allows value and array input, but we only support the value
+    // input [x, y] -> one precision_reduction (value mode)
+    if (auto& obj = config_check.get("storage_optimization")) {
+        params.with_storage_optimization(
+            config::get_value<precision_reduction>(obj));
+    }
+    if (auto& obj = config_check.get("accuracy")) {
+        params.with_accuracy(config::get_value<remove_complex<ValueType>>(obj));
+    }
+    if (auto& obj = config_check.get("aggregate_l1")) {
+        params.with_aggregate_l1(config::get_value<bool>(obj));
     }
 
     return params;

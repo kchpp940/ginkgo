@@ -14,7 +14,7 @@
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/stop/criterion.hpp>
 
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

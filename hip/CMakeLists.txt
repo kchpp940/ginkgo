@@ -145,6 +145,7 @@ target_compile_options(
 
 ginkgo_compile_features(ginkgo_hip)
 ginkgo_default_includes(ginkgo_hip)
+ginkgo_internal_includes(ginkgo_hip)
 ginkgo_install_library(ginkgo_hip)
 
 if(GINKGO_CHECK_CIRCULAR_DEPS)

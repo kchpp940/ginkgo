@@ -5,6 +5,13 @@
 #ifndef GKO_CUDA_BASE_SCOPED_DEVICE_ID_HPP_
 #define GKO_CUDA_BASE_SCOPED_DEVICE_ID_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to the Ginkgo CUDA backend and must not be included "
+    "by external code or other backend modules."
+#endif
+
+
 
 #include <ginkgo/core/base/scoped_device_id_guard.hpp>
 

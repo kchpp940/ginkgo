@@ -18,7 +18,6 @@
 
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
-#include "core/config/enum_mappings.hpp"
 #include "core/config/registry_accessor.hpp"
 #include "core/config/type_descriptor_helper.hpp"
 
@@ -50,6 +49,19 @@ deferred_factory_parameter<stop::CriterionFactory> configure_iter(
 }
 
 
+inline stop::mode get_mode(const std::string& str)
+{
+    if (str == "absolute") {
+        return stop::mode::absolute;
+    } else if (str == "initial_resnorm") {
+        return stop::mode::initial_resnorm;
+    } else if (str == "rhs_norm") {
+        return stop::mode::rhs_norm;
+    }
+    GKO_INVALID_CONFIG_VALUE("baseline", str);
+}
+
+
 template <typename ValueType>
 class ResidualNormConfigurer {
 public:
@@ -66,8 +78,7 @@ public:
                 get_value<remove_complex<ValueType>>(obj));
         }
         if (auto& obj = config_check.get("baseline")) {
-            params.with_baseline(
-                parse_enum<stop::mode>("baseline", obj));
+            params.with_baseline(get_mode(obj.get_string()));
         }
         return params;
     }
@@ -100,8 +111,7 @@ public:
                 get_value<remove_complex<ValueType>>(obj));
         }
         if (auto& obj = config_check.get("baseline")) {
-            params.with_baseline(
-                parse_enum<stop::mode>("baseline", obj));
+            params.with_baseline(get_mode(obj.get_string()));
         }
         return params;
     }

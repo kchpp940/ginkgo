@@ -5,6 +5,13 @@
 #ifndef GKO_CORE_SOLVER_BATCH_CG_KERNELS_HPP_
 #define GKO_CORE_SOLVER_BATCH_CG_KERNELS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains kernel declarations used exclusively by backend compilation units."
+#endif
+
+
 
 #include <ginkgo/core/base/batch_multi_vector.hpp>
 #include <ginkgo/core/log/batch_logger.hpp>
@@ -12,7 +19,7 @@
 #include <ginkgo/core/matrix/batch_ell.hpp>
 #include <ginkgo/core/stop/batch_stop_enum.hpp>
 
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 // TODO: update when splitting compilation

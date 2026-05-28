@@ -25,7 +25,7 @@
 #include "core/config/dispatch.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/matrix/csr_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 namespace gko {
 namespace experimental {

@@ -20,5 +20,6 @@ target_link_libraries(ginkgo_cudss PRIVATE cudss CUDA::cudart)
 
 # Use the standard Ginkgo include path setup (public headers)
 ginkgo_default_includes(ginkgo_cudss)
+ginkgo_internal_includes(ginkgo_cudss)
 
 ginkgo_install_library(ginkgo_cudss)

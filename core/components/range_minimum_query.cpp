@@ -7,7 +7,7 @@
 #include <ginkgo/core/base/math.hpp>
 
 #include "core/components/range_minimum_query_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

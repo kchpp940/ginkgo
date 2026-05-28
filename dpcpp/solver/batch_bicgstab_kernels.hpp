@@ -5,6 +5,13 @@
 #ifndef GKO_DPCPP_SOLVER_BATCH_BICGSTAB_KERNELS_HPP_
 #define GKO_DPCPP_SOLVER_BATCH_BICGSTAB_KERNELS_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to the Ginkgo DPCPP backend and must not be included "
+    "by external code or other backend modules."
+#endif
+
+
 
 #include <memory>
 

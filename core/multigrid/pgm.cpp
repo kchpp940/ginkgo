@@ -30,11 +30,10 @@
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/config/config_helper.hpp"
-#include "core/config/multigrid_param_schemas.hpp"
 #include "core/distributed/index_map_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
 #include "core/multigrid/pgm_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {
@@ -166,10 +165,18 @@ Pgm<ValueType, IndexType>::parse(const config::pnode& config,
 {
     auto params = Pgm<ValueType, IndexType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto schema = make_pgm_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
+    if (auto& obj = config_check.get("max_iterations")) {
+        params.with_max_iterations(config::get_value<unsigned>(obj));
+    }
+    if (auto& obj = config_check.get("max_unassigned_ratio")) {
+        params.with_max_unassigned_ratio(config::get_value<double>(obj));
+    }
+    if (auto& obj = config_check.get("deterministic")) {
+        params.with_deterministic(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("skip_sorting")) {
+        params.with_skip_sorting(config::get_value<bool>(obj));
+    }
 
     return params;
 }

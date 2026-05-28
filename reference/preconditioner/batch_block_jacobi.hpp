@@ -5,6 +5,11 @@
 #ifndef GKO_REFERENCE_PRECONDITIONER_BATCH_BLOCK_JACOBI_HPP_
 #define GKO_REFERENCE_PRECONDITIONER_BATCH_BLOCK_JACOBI_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error "This header is internal to Ginkgo and must not be included by external code or other backend modules."
+#endif
+
+
 
 #include <ginkgo/core/preconditioner/batch_jacobi.hpp>
 

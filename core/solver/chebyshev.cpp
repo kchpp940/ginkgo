@@ -11,14 +11,13 @@
 #include <ginkgo/core/solver/solver_base.hpp>
 
 #include "core/config/solver_config.hpp"
-#include "core/config/solver_param_schemas.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/solver/chebyshev_kernels.hpp"
 #include "core/solver/ir_kernels.hpp"
 #include "core/solver/solver_base.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 #include "core/solver/update_residual.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {
@@ -53,14 +52,7 @@ typename Chebyshev<ValueType>::parameters_type Chebyshev<ValueType>::parse(
 {
     auto params = solver::Chebyshev<ValueType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto common_schema = make_common_solver_schema<ValueType>(params, context,
-                                                              td_for_child);
-    auto cheb_schema = make_chebyshev_schema<ValueType, int32>(params);
-    auto full_schema = std::tuple_cat(common_schema, cheb_schema);
-    parse_params(full_schema, config_check, config, context, td_for_child);
-
+    config::common_solver_parse(params, config_check, context, td_for_child);
     if (auto& obj = config_check.get("foci")) {
         auto arr = obj.get_array();
         if (arr.size() != 2) {
@@ -69,6 +61,10 @@ typename Chebyshev<ValueType>::parameters_type Chebyshev<ValueType>::parse(
         params.with_foci(
             gko::config::get_value<detail::coeff_type<ValueType>>(arr.at(0)),
             gko::config::get_value<detail::coeff_type<ValueType>>(arr.at(1)));
+    }
+    if (auto& obj = config_check.get("default_initial_guess")) {
+        params.with_default_initial_guess(
+            gko::config::get_value<solver::initial_guess_mode>(obj));
     }
 
     return params;

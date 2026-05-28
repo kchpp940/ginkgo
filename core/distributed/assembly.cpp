@@ -9,7 +9,7 @@
 
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/distributed/assembly_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

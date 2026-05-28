@@ -13,15 +13,13 @@
 #include "core/base/array_access.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/config/config_helper.hpp"
-#include "core/config/enum_mappings.hpp"
-#include "core/config/factorization_param_schemas.hpp"
 #include "core/factorization/cholesky_kernels.hpp"
 #include "core/factorization/elimination_forest.hpp"
 #include "core/factorization/elimination_forest_kernels.hpp"
 #include "core/factorization/symbolic.hpp"
 #include "core/matrix/csr_kernels.hpp"
 #include "core/matrix/csr_lookup.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 namespace gko {
 namespace experimental {
@@ -46,11 +44,13 @@ Cholesky<ValueType, IndexType>::parse(
 {
     auto params = Cholesky<ValueType, IndexType>::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto schema = make_cholesky_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
-
+    if (auto& obj = config_check.get("symbolic_factorization")) {
+        params.with_symbolic_factorization(
+            config::get_stored_obj<const sparsity_pattern_type>(obj, context));
+    }
+    if (auto& obj = config_check.get("skip_sorting")) {
+        params.with_skip_sorting(config::get_value<bool>(obj));
+    }
     return params;
 }
 

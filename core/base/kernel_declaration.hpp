@@ -6,6 +6,14 @@
 #define GKO_CORE_BASE_KERNEL_DECLARATION_HPP_
 
 
+#if !defined(GKO_INTERNAL)
+#error \
+    "This header is internal to Ginkgo and must not be included by external code. " \
+    "It provides kernel declaration macros used exclusively by backend compilation units. " \
+    "Include core/base/kernel_framework.hpp for the full kernel framework."
+#endif
+
+
 // clang-format off
 #define GKO_DECLARE_FOR_ALL_EXECUTOR_NAMESPACES(_kernel_namespace, ...)      \
                                                                              \

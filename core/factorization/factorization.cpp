@@ -10,7 +10,7 @@
 
 #include "core/base/array_access.hpp"
 #include "core/factorization/factorization_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

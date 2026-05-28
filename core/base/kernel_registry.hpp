@@ -6,6 +6,14 @@
 #define GKO_CORE_BASE_KERNEL_REGISTRY_HPP_
 
 
+#if !defined(GKO_INTERNAL)
+#error \
+    "This header is internal to Ginkgo and must not be included by external code. " \
+    "It provides the kernel registration framework used exclusively by backend " \
+    "compilation units. Include core/base/kernel_framework.hpp for the full kernel framework."
+#endif
+
+
 #include "core/base/kernel_instantiation.hpp"
 
 

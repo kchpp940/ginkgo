@@ -9,7 +9,7 @@
 #include <ginkgo/core/base/precision_dispatch.hpp>
 
 #include "core/matrix/scaled_permutation_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 
 namespace gko {

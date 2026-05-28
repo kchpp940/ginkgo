@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_PUBLIC_CORE_FACTORIZATION_CHOLESKY_HPP_
-#define GKO_PUBLIC_CORE_FACTORIZATION_CHOLESKY_HPP_
-
-
 #include <memory>
 
 #include <ginkgo/core/base/composition.hpp>
@@ -135,6 +131,3 @@ private:
 }  // namespace factorization
 }  // namespace experimental
 }  // namespace gko
-
-
-#endif  // GKO_PUBLIC_CORE_FACTORIZATION_CHOLESKY_HPP_

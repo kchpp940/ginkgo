@@ -14,11 +14,10 @@
 #include "core/base/array_access.hpp"
 #include "core/base/utils.hpp"
 #include "core/config/config_helper.hpp"
-#include "core/config/preconditioner_param_schemas.hpp"
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
 #include "core/preconditioner/sor_kernels.hpp"
-#include "core/base/kernel_declaration.hpp"
+#include "core/base/kernel_framework.hpp"
 
 namespace gko {
 namespace preconditioner {
@@ -42,10 +41,26 @@ Sor<ValueType, IndexType>::parse(const config::pnode& config,
 {
     auto params = Sor::build();
     config::config_check_decorator config_check(config);
-
-    using namespace gko::config::schema;
-    auto schema = make_sor_schema<ValueType, IndexType>(params);
-    parse_params(schema, config_check, config, context, td_for_child);
+    if (auto& obj = config_check.get("skip_sorting")) {
+        params.with_skip_sorting(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("symmetric")) {
+        params.with_symmetric(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("relaxation_factor")) {
+        params.with_relaxation_factor(
+            config::get_value<remove_complex<ValueType>>(obj));
+    }
+    if (auto& obj = config_check.get("l_solver")) {
+        params.with_l_solver(
+            gko::config::parse_or_get_factory<const LinOpFactory>(
+                obj, context, td_for_child));
+    }
+    if (auto& obj = config_check.get("u_solver")) {
+        params.with_u_solver(
+            gko::config::parse_or_get_factory<const LinOpFactory>(
+                obj, context, td_for_child));
+    }
 
     return params;
 }

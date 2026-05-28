@@ -172,6 +172,7 @@ if(GINKGO_DPCPP_SINGLE_MODE)
 endif()
 
 ginkgo_default_includes(ginkgo_dpcpp)
+ginkgo_internal_includes(ginkgo_dpcpp)
 ginkgo_install_library(ginkgo_dpcpp)
 
 if(GINKGO_CHECK_CIRCULAR_DEPS)

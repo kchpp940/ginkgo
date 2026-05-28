@@ -5,6 +5,13 @@
 #ifndef GKO_COMMON_UNIFIED_COMPONENTS_BITVECTOR_HPP_
 #define GKO_COMMON_UNIFIED_COMPONENTS_BITVECTOR_HPP_
 
+#if !defined(GKO_INTERNAL)
+#error 
+    "This header is internal to Ginkgo and must not be included by external code. "
+    "It contains shared implementation details for backend kernels."
+#endif
+
+
 
 #include "common/unified/base/kernel_launch.hpp"
 
